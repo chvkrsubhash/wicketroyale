@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   AIDifficulty,
   CricketFormat,
@@ -33,6 +33,13 @@ export function BattleSelectionDrawer({
   const [queuedMode, setQueuedMode] = useState<'QUICK_PLAY' | 'RANKED' | null>(null);
   const [waitSec, setWaitSec] = useState(0);
   const [startingAI, setStartingAI] = useState(false);
+
+  const onCloseRef = useRef(onClose);
+  const pushToastRef = useRef(pushToast);
+  const routerRef = useRef(router);
+  onCloseRef.current = onClose;
+  pushToastRef.current = pushToast;
+  routerRef.current = router;
 
   useEffect(() => {
     if (!open) return;
@@ -73,8 +80,8 @@ export function BattleSelectionDrawer({
         if (!cancelled && st.status === 'MATCHED' && st.matchId) {
           setQueuedMode(null);
           setWaitSec(0);
-          onClose();
-          router.push(`/battle/${st.matchId}`);
+          onCloseRef.current();
+          routerRef.current.push(`/battle/${st.matchId}`);
         }
       } catch {
         // ignore transient poll errors
@@ -92,13 +99,13 @@ export function BattleSelectionDrawer({
         getSocket().emit('matchmaking:cancel');
         setQueuedMode(null);
         setWaitSec(0);
-        onClose();
-        router.push(`/battle/${res.matchId}`);
+        onCloseRef.current();
+        routerRef.current.push(`/battle/${res.matchId}`);
       } catch (err) {
         if (cancelled) return;
         setQueuedMode(null);
         setWaitSec(0);
-        pushToast('error', (err as Error).message);
+        pushToastRef.current('error', (err as Error).message);
       }
     }, 10_000);
     return () => {
@@ -106,7 +113,7 @@ export function BattleSelectionDrawer({
       window.clearInterval(statusPoll);
       window.clearTimeout(botTimer);
     };
-  }, [queuedMode, format, deckSize, onClose, pushToast, router]);
+  }, [queuedMode, format, deckSize]);
 
   if (!open) return null;
 

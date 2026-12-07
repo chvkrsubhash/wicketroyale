@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { CricketFormat } from '@wicket-royale/shared-types';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
 import { AppShell } from '@/components/layout/AppShell';
+import { apiFetch } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -46,32 +47,83 @@ export default function MultiplayerPage() {
   useEffect(() => {
     if (!queued) return;
     const id = setInterval(() => setWaitSec((s) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [queued]);
+    let cancelled = false;
+    const statusPoll = window.setInterval(async () => {
+      try {
+        const st = await apiFetch<{ status: string; matchId: string | null }>('/matches/matchmaking/status');
+        if (!cancelled && st.status === 'MATCHED' && st.matchId) {
+          setQueued(false);
+          setWaitSec(0);
+          router.push(`/battle/${st.matchId}`);
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }, 2000);
 
-  function handleJoinQueue() {
+    const botTimer = window.setTimeout(async () => {
+      try {
+        await apiFetch('/matches/matchmaking/cancel', { method: 'POST' }).catch(() => {});
+        const res = await apiFetch<{ matchId: string }>('/matches/matchmaking/bot-fallback', {
+          method: 'POST',
+          body: JSON.stringify({ mode, format, deckSize }),
+        });
+        if (cancelled) return;
+        getSocket().emit('matchmaking:cancel');
+        setQueued(false);
+        setWaitSec(0);
+        router.push(`/battle/${res.matchId}`);
+      } catch (err) {
+        if (cancelled) return;
+        setQueued(false);
+        setWaitSec(0);
+        pushToast('error', (err as Error).message);
+      }
+    }, 10_000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+      window.clearInterval(statusPoll);
+      window.clearTimeout(botTimer);
+    };
+  }, [queued, mode, format, deckSize, pushToast, router]);
+
+  async function handleJoinQueue() {
     if (!user) {
       pushToast('error', 'Please sign in first to enter multiplayer matchmaking.');
       router.push('/login');
       return;
     }
-    const socket = getSocket();
-    socket.emit(
-      'matchmaking:join',
-      { mode, format, deckSize },
-      (ack?: { ok: boolean; error?: string }) => {
-        if (ack && !ack.ok) {
-          pushToast('error', ack.error || 'Unable to join queue');
-        } else {
-          setQueued(true);
-          setWaitSec(0);
+    setQueued(true);
+    setWaitSec(0);
+    try {
+      const joinRes = await apiFetch<{ status: string; matchId: string | null }>(
+        '/matches/matchmaking/join',
+        {
+          method: 'POST',
+          body: JSON.stringify({ mode, format, deckSize }),
         }
+      );
+      if (joinRes.status === 'MATCHED' && joinRes.matchId) {
+        setQueued(false);
+        setWaitSec(0);
+        router.push(`/battle/${joinRes.matchId}`);
+        return;
       }
-    );
+    } catch (err) {
+      setQueued(false);
+      setWaitSec(0);
+      pushToast('error', (err as Error).message);
+      return;
+    }
+
+    getSocket().emit('matchmaking:join', { mode, format, deckSize });
   }
 
   function handleCancelQueue() {
     getSocket().emit('matchmaking:cancel');
+    void apiFetch('/matches/matchmaking/cancel', { method: 'POST' }).catch(() => {});
     setQueued(false);
     setWaitSec(0);
   }
