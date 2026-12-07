@@ -1,0 +1,164 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: #0f172a;
+  background: radial-gradient(ellipse at 50% 45%, #86efac 0%, #4ade80 30%, #22c55e 65%, #166534 100%);
+}
+
+.stadium-bg {
+  min-height: 100dvh;
+  width: 100%;
+  position: relative;
+  overflow-x: hidden;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 36px, rgba(20,83,45,0.12) 36px, rgba(20,83,45,0.12) 72px);
+}
+
+.opening-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #0b1f3a url('/images/opening-screen.jpg') center/cover no-repeat;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  animation: wr-open-zoom 2.2s ease-out forwards;
+}
+
+@keyframes wr-open-zoom {
+  0% { opacity: 0; transform: scale(1.06); }
+  25% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.wr-cricket {
+  position: relative;
+  width: 140px;
+  height: 54px;
+  margin: 0 auto 8px;
+}
+
+.wr-stumps {
+  position: absolute;
+  right: 16px;
+  bottom: 4px;
+  display: flex;
+  gap: 4px;
+}
+.wr-stumps i {
+  display: block;
+  width: 4px;
+  height: 28px;
+  border-radius: 2px;
+  background: #d97706;
+  border: 1px solid #78350f;
+}
+
+.wr-bat {
+  position: absolute;
+  left: 24px;
+  bottom: 8px;
+  width: 10px;
+  height: 36px;
+  border-radius: 3px;
+  background: #e7c68e;
+  border: 1.5px solid #92400e;
+  transform-origin: top center;
+  animation: wr-bat-swing 1.1s ease-in-out infinite;
+}
+
+.wr-ball {
+  position: absolute;
+  bottom: 14px;
+  left: 20px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #dc2626;
+  border: 1.5px solid #7f1d1d;
+  animation: wr-ball-hit 1.1s ease-in-out infinite;
+}
+
+@keyframes wr-bat-swing {
+  0%, 100% { transform: rotate(-32deg); }
+  40% { transform: rotate(20deg); }
+}
+
+@keyframes wr-ball-hit {
+  0% { transform: translate(0, -14px); }
+  40% { transform: translate(20px, 0); }
+  80% { transform: translate(78px, -16px); }
+  100% { transform: translate(0, -14px); }
+}
+
+.card-panel {
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #b8860b;
+  border-radius: 8px;
+  color: #0f172a;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+}
+
+.btn {
+  cursor: pointer;
+  border-radius: 6px;
+  font-weight: 800;
+  color: #0f172a;
+  padding: 9px 14px;
+  font-size: 13px;
+  border: 2px solid #0f172a;
+}
+
+.btn-gold { background: #fcd34d; border-color: #b8860b; }
+.btn-green { background: #bbf7d0; border-color: #166534; }
+.btn-red { background: #fecaca; border-color: #991b1b; }
+
+.error-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+
+.error-rect {
+  background: #ffffff;
+  border: 2px solid #991b1b;
+  border-radius: 2px;
+  width: min(360px, 100%);
+  padding: 20px;
+  text-align: center;
+  color: #0f172a;
+}
+
+/* Compact Side-by-Side Battle Grid for Phone Screens */
+.battle-grid {
+  display: grid;
+  grid-template-columns: 1fr 0.85fr 1fr;
+  gap: 8px;
+  align-items: start;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 8px;
+}
+
+@media (max-width: 520px) {
+  .battle-grid {
+    gap: 5px;
+    padding: 5px;
+  }
+}

@@ -19,7 +19,7 @@ export function createApp() {
   app.use(helmet());
   app.use(
     cors({
-      origin: [env.FRONTEND_URL, 'http://localhost:3001'],
+      origin: true,
       credentials: true,
     })
   );
