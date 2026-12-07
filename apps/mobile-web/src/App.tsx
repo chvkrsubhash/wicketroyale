@@ -331,6 +331,11 @@ export default function App() {
             <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #94a3b8', fontSize: 13 }} />
           )}
           <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #94a3b8', fontSize: 13 }} />
+          {authMode === 'REGISTER' && (
+            <div style={{ fontSize: 10, color: '#334155', lineHeight: 1.35 }}>
+              Username: 3–24 chars (letters, numbers, _ only). Password: 8+ chars with uppercase, lowercase &amp; number.
+            </div>
+          )}
           <button type="submit" disabled={busy} className="btn btn-gold">{busy ? 'Please wait...' : authMode === 'LOGIN' ? 'Sign In' : 'Create Account'}</button>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800 }}>
             <span style={{ color: '#166534', cursor: 'pointer' }} onClick={() => setAuthMode(authMode === 'LOGIN' ? 'REGISTER' : 'LOGIN')}>

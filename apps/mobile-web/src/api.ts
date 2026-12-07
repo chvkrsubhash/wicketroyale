@@ -47,11 +47,15 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   const json = (await res.json().catch(() => ({}))) as {
     success?: boolean;
     data?: T;
-    error?: { message?: string };
+    error?: { message?: string; details?: { message?: string }[] };
   };
 
   if (!res.ok || json.success === false) {
-    throw new Error(json?.error?.message || `Request failed (${res.status})`);
+    const detailMsg = json?.error?.details
+      ?.map((d) => d?.message)
+      .filter(Boolean)
+      .join(' • ');
+    throw new Error(detailMsg || json?.error?.message || `Request failed (${res.status})`);
   }
 
   return json.data as T;
@@ -66,3 +70,4 @@ export function getMobileSocket(): Socket {
   });
   return socketInstance;
 }
+
