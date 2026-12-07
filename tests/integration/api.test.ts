@@ -4,7 +4,7 @@ process.env.MONGODB_URI = '';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connectDatabase, disconnectDatabase } from '../../apps/api/src/config/database.js';
-import { createApp } from '../../apps/api/src/app.js';
+import { createApp } from '../../apps/api/src/create-app.js';
 import { ensureSeeded } from '../../apps/api/src/services/seed.service.js';
 import { UserModel } from '../../apps/api/src/models/User.js';
 

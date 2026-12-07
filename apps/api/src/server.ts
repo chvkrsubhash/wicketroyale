@@ -4,7 +4,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { ensureSeeded } from './services/seed.service.js';
 import { setupSocketServer } from './socket.js';
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 
 async function bootstrap() {
   await connectDatabase();
