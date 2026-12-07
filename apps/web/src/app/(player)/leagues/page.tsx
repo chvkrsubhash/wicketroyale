@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { RANK_TIERS, getRankTierForRating } from '@wicket-royale/game-config';
 import { apiFetch } from '@/lib/api';
+import { StadiumArenaBackground } from '@/components/brand/StadiumArenaBackground';
 import { RankEmblem } from '@/components/progression/RankEmblem';
 
 interface LeaguesDashboardDTO {
@@ -19,17 +20,18 @@ export default function RankedLeaguesPage() {
     queryFn: () => apiFetch<LeaguesDashboardDTO>('/users/me/dashboard'),
   });
 
-  const trophies = dash?.rating ?? 1000;
+  const trophies = dash?.rating ?? 0;
   const currentTier = getRankTierForRating(trophies);
   const currentIdx = RANK_TIERS.findIndex((t) => t.slug === currentTier.slug);
   const nextTier = currentIdx >= 0 && currentIdx < RANK_TIERS.length - 1 ? RANK_TIERS[currentIdx + 1] : null;
   const trophiesToNext = nextTier ? Math.max(0, nextTier.minRating - trophies) : 0;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+    <div className="relative min-h-screen text-[#0F172A]">
+      <StadiumArenaBackground />
+      <div className="relative z-10 mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
         {/* Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl border-2 border-[#B8860B] bg-white/95 p-4 shadow-md flex flex-wrap items-center justify-between gap-3">
           <div>
             <Link
               href="/dashboard"
@@ -37,10 +39,10 @@ export default function RankedLeaguesPage() {
             >
               ← Back to Main Lobby
             </Link>
-            <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900">
+            <h1 className="mt-1 text-2xl font-black tracking-tight text-[#0F172A]">
               Ranked Leagues Roadmap
             </h1>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-[#334155] font-medium">
               Climb from Gully League to Legends by winning Ranked Battles and earning Trophies.
             </p>
           </div>

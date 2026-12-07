@@ -46,8 +46,8 @@ progressionRouter.get(
         xp: 0,
         claimedLevelRewards: [],
         coins: 0,
-        rating: 1000,
-        rankTier: 'Rookie',
+        rating: 0,
+        rankTier: getRankTierForRating(0).name,
         totalMatches: 0,
         wins: 0,
         losses: 0,
@@ -83,7 +83,7 @@ progressionRouter.get(
           .lean(),
       ]);
 
-    const currentRating = rating?.currentRating ?? 1000;
+    const currentRating = rating?.currentRating ?? 0;
     const totalMatches = rating?.totalMatches ?? 0;
     const totalWins = rating?.totalWins ?? 0;
     const winRate = totalMatches > 0 ? Number(((totalWins / totalMatches) * 100).toFixed(1)) : 0;

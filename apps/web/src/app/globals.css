@@ -68,26 +68,28 @@
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(24rem, calc(100% - 2rem));
+  width: min(28rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow: auto;
   padding: 1.5rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 1rem;
-  background: white;
+  border: 2px solid #991b1b;
+  border-radius: 2px;
+  background: #ffffff;
   color: #0f172a;
-  box-shadow: 0 12px 48px #0f172a33;
+  text-align: center;
+  box-shadow: 0 16px 48px #0f172a44;
 }
 .wr-error-card::backdrop { background: rgb(15 23 42 / 58%); }
 .wr-error-mark {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   margin-bottom: .75rem;
-  border-radius: 50%;
+  border-radius: 2px;
   color: #991b1b;
   background: #fee2e2;
+  border: 1px solid #991b1b;
   font-weight: 800;
 }
 

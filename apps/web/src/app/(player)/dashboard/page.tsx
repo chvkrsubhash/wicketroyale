@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CricketCardDTO } from '@wicket-royale/shared-types';
 import { LEVEL_MILESTONES, getRankTierForRating } from '@wicket-royale/game-config';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
+import { StadiumArenaBackground } from '@/components/brand/StadiumArenaBackground';
 import { CricketCard } from '@/components/cards/CricketCard';
 import { BattleSelectionDrawer } from '@/components/lobby/BattleSelectionDrawer';
 import { PlayerProfileModal } from '@/components/lobby/PlayerProfileModal';
@@ -113,18 +114,11 @@ export default function DashboardPage() {
   );
 
   return (
-    <main className="min-h-screen bg-light-surface p-gutter-md lg:p-gutter-lg flex flex-col">
+    <main className="relative min-h-screen p-gutter-md lg:p-gutter-lg flex flex-col text-[#0F172A]">
+      <StadiumArenaBackground />
+
       {/* Clash-Style Main Lobby HUD Stage */}
-      <section className="relative flex-1 max-w-7xl w-full mx-auto rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg overflow-hidden">
-        {/* Subtle Stadium Pitch Markings Backdrop */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-25"
-        >
-          <div className="w-[88%] h-[78%] rounded-full border-2 border-dashed border-stadium-green flex items-center justify-center">
-            <div className="w-28 h-48 rounded border border-royal-gold bg-light-surface" />
-          </div>
-        </div>
+      <section className="relative z-10 flex-1 max-w-7xl w-full mx-auto rounded-md border-2 border-[#B8860B]/70 bg-transparent p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg overflow-hidden">
 
         {/* TOP ROW: Top-Left Cluster & Top-Right Cluster */}
         <div className="relative z-10 flex flex-wrap items-start justify-between gap-gutter-md">
@@ -135,9 +129,9 @@ export default function DashboardPage() {
               onClick={() => setProfileModalOpen(true)}
               className="flex items-center gap-gutter-sm p-gutter-sm pr-gutter-md rounded-md bg-light-surface border border-royal-gold hover:bg-light-surface-container-high text-left"
             >
-              <div className="relative w-11 h-11 rounded bg-stadium-green text-white flex items-center justify-center font-headline text-headline-sm shrink-0">
+              <div className="relative w-11 h-11 rounded bg-emerald-100 border-2 border-[#166534] text-[#0F172A] flex items-center justify-center font-headline text-headline-sm shrink-0">
                 {dash.username.slice(0, 2).toUpperCase()}
-                <span className="absolute -bottom-1 -right-1 px-1 rounded bg-royal-gold text-white font-mono text-[10px]">
+                <span className="absolute -bottom-1 -right-1 px-1 rounded bg-amber-300 border border-[#B8860B] text-[#0F172A] font-mono text-[10px] font-bold">
                   {dash.level}
                 </span>
               </div>
@@ -211,7 +205,7 @@ export default function DashboardPage() {
 
             <Link
               href="/packs"
-              className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-md bg-royal-gold font-label font-semibold text-label-lg hover:opacity-90"
+              className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-md bg-amber-300 border-2 border-[#B8860B] text-[#0F172A] font-label font-bold text-label-lg hover:bg-amber-200 shadow-sm"
             >
               <span className="material-symbols-outlined text-body-lg">shopping_cart</span>
               <span>Shop &amp; Packs</span>
@@ -234,18 +228,18 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => router.push(`/battle/${dash.activeMatch!.matchId}`)}
-                className="px-gutter-lg py-gutter-xs rounded bg-stadium-green font-label font-semibold text-label-md"
+                className="px-gutter-lg py-gutter-xs rounded bg-emerald-200 border-2 border-[#166534] text-[#0F172A] font-label font-bold text-label-md"
               >
                 Rejoin →
               </button>
             </div>
           )}
 
-          <div className="text-center">
-            <span className="text-label-sm font-mono text-royal-gold uppercase tracking-wider">
+          <div className="text-center rounded-md bg-white/95 border-2 border-[#B8860B] px-6 py-2 shadow-md">
+            <span className="text-label-sm font-mono font-bold text-[#9A7009] uppercase tracking-wider">
               Pre-Match Active Lineup
             </span>
-            <h1 className="font-headline text-headline-lg">AVAILABLE SQUAD</h1>
+            <h1 className="font-headline text-headline-lg text-[#0F172A]">AVAILABLE SQUAD</h1>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-sm w-full">
@@ -266,7 +260,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => setBattleDrawerOpen(true)}
-              className="inline-flex items-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-royal-gold border-2 border-royal-gold font-headline text-headline-md hover:opacity-90"
+              className="inline-flex items-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-gradient-to-b from-amber-200 to-amber-400 border-2 border-[#B8860B] text-[#0F172A] font-headline text-headline-md hover:brightness-95 shadow-lg cursor-pointer"
             >
               <span className="material-symbols-outlined text-display-md">swords</span>
               <div className="text-left leading-tight">

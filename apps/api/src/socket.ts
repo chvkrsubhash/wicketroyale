@@ -98,7 +98,7 @@ export function setupSocketServer(httpServer: HttpServer): SocketIOServer {
         const ratingDoc = user.isGuest
           ? null
           : await RatingModel.findOne({ userId: user.userId }).lean();
-        const rating = ratingDoc?.currentRating ?? 1000;
+        const rating = ratingDoc?.currentRating ?? 0;
 
         const entry: QueueEntry = {
           userId: user.userId,

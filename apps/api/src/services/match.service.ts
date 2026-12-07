@@ -152,8 +152,8 @@ class MatchService {
         username: params.username,
         isAI: false,
         isGuest: params.isGuest,
-        rating: 1000,
-        rankTier: 'Professional',
+        rating: 0,
+        rankTier: getRankTierForRating(0).name,
         connected: true,
       },
       player2: {
@@ -209,7 +209,7 @@ class MatchService {
     }
 
     const delta = crypto.randomInt(-50, 51);
-    const botRating = Math.max(100, params.rating + delta);
+    const botRating = Math.max(0, params.rating + delta);
     const difficulty: AIDifficulty =
       botRating >= 1500
         ? 'EXPERT'
@@ -740,8 +740,8 @@ class MatchService {
 
       const p1Delta = isDraw ? 0 : p1Won ? winnerDelta : loserDelta;
       const p2Delta = isDraw ? 0 : p1Won ? loserDelta : winnerDelta;
-      const p1New = Math.max(100, engine.player1.rating + p1Delta);
-      const p2New = Math.max(100, engine.player2.rating + p2Delta);
+      const p1New = Math.max(0, engine.player1.rating + p1Delta);
+      const p2New = Math.max(0, engine.player2.rating + p2Delta);
 
       const p1Score: 1 | 0.5 | 0 = isDraw ? 0.5 : p1Won ? 1 : 0;
       const p2Score: 1 | 0.5 | 0 = isDraw ? 0.5 : p1Won ? 0 : 1;

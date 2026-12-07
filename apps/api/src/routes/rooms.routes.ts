@@ -153,13 +153,13 @@ roomsRouter.post(
       player1: {
         userId: room.hostUserId,
         username: room.hostUsername,
-        rating: r1?.currentRating ?? 1000,
+        rating: r1?.currentRating ?? 0,
         isGuest: false,
       },
       player2: {
         userId: room.guestUserId,
         username: room.guestUsername,
-        rating: r2?.currentRating ?? 1000,
+        rating: r2?.currentRating ?? 0,
         isGuest: false,
       },
     });

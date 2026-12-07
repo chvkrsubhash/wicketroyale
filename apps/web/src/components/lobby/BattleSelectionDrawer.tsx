@@ -171,10 +171,10 @@ export function BattleSelectionDrawer({
                 role="tab"
                 aria-selected={tab === key}
                 onClick={() => setTab(key)}
-                className={`px-gutter-md py-gutter-xs rounded font-label font-semibold text-label-md ${
+                className={`px-gutter-md py-gutter-xs rounded font-label font-bold text-label-md ${
                   tab === key
-                    ? 'bg-royal-gold text-white'
-                    : 'text-secondary-text hover:bg-light-surface-container-high'
+                    ? 'bg-amber-300 border border-[#B8860B] text-[#0F172A]'
+                    : 'text-[#334155] hover:bg-light-surface-container-high'
                 }`}
               >
                 {label}
@@ -185,7 +185,7 @@ export function BattleSelectionDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close Battle Selection"
-            className="w-8 h-8 rounded bg-error-crimson text-white flex items-center justify-center font-bold"
+            className="w-8 h-8 rounded-sm bg-red-100 border-2 border-[#991B1B] text-[#0F172A] flex items-center justify-center font-bold hover:bg-red-200"
           >
             ✕
           </button>
@@ -264,10 +264,10 @@ export function BattleSelectionDrawer({
                 <button
                   type="button"
                   onClick={() => handleQueue('QUICK_PLAY')}
-                  className={`w-full py-gutter-sm rounded font-label font-semibold text-label-lg ${
+                  className={`w-full py-gutter-sm rounded font-label font-bold text-label-lg border-2 text-[#0F172A] ${
                     queuedMode === 'QUICK_PLAY'
-                      ? 'bg-error-crimson'
-                      : 'bg-stadium-green'
+                      ? 'bg-red-100 border-[#991B1B]'
+                      : 'bg-emerald-200 border-[#166534] hover:bg-emerald-300'
                   }`}
                 >
                   {queuedMode === 'QUICK_PLAY'
@@ -279,7 +279,7 @@ export function BattleSelectionDrawer({
                   type="button"
                   disabled={startingAI}
                   onClick={() => handleStartAI(false)}
-                  className="w-full py-gutter-sm rounded bg-stadium-green font-label font-semibold text-label-lg disabled:opacity-50"
+                  className="w-full py-gutter-sm rounded bg-emerald-200 border-2 border-[#166534] text-[#0F172A] font-label font-bold text-label-lg disabled:opacity-50"
                 >
                   {startingAI ? 'Starting...' : 'FIND A MATCH'}
                 </button>
@@ -316,7 +316,7 @@ export function BattleSelectionDrawer({
 
               <div className="space-y-gutter-sm text-center">
                 <div className="flex justify-center">
-                  <RankEmblem tier={getRankTierForRating(user?.rating ?? 1000)} size="lg" />
+                  <RankEmblem tier={getRankTierForRating(user?.rating ?? 0)} size="lg" />
                 </div>
                 <h3 className="font-headline text-headline-md">RANKED BATTLE</h3>
                 <p className="text-body-sm text-secondary-text">
@@ -328,10 +328,10 @@ export function BattleSelectionDrawer({
                 <button
                   type="button"
                   onClick={() => handleQueue('RANKED')}
-                  className={`w-full py-gutter-sm rounded font-label font-semibold text-label-lg ${
+                  className={`w-full py-gutter-sm rounded font-label font-bold text-label-lg border-2 text-[#0F172A] ${
                     queuedMode === 'RANKED'
-                      ? 'bg-error-crimson'
-                      : 'bg-royal-gold'
+                      ? 'bg-red-100 border-[#991B1B]'
+                      : 'bg-amber-300 border-[#B8860B] hover:bg-amber-400'
                   }`}
                 >
                   {queuedMode === 'RANKED'
@@ -343,7 +343,7 @@ export function BattleSelectionDrawer({
                   type="button"
                   disabled={startingAI}
                   onClick={() => handleStartAI(true)}
-                  className="w-full py-gutter-sm rounded bg-royal-gold font-label font-semibold text-label-lg disabled:opacity-50"
+                  className="w-full py-gutter-sm rounded bg-amber-300 border-2 border-[#B8860B] text-[#0F172A] font-label font-bold text-label-lg disabled:opacity-50"
                 >
                   {startingAI ? 'Starting...' : 'GUIDED TUTORIAL (5 CARDS)'}
                 </button>

@@ -77,13 +77,13 @@ authRouter.post(
       emailVerified: env.NODE_ENV !== 'production',
     });
 
-    // Initialize Rating, Wallet (500 starter coins), and Starter Collection (5 cards)
+    // Initialize Rating (0 default), Wallet (500 starter coins), and Starter Collection (5 cards)
     await RatingModel.create({
       userId: user._id,
       username: user.username,
       countryCode: user.countryCode,
-      currentRating: 1000,
-      highestRating: 1000,
+      currentRating: 0,
+      highestRating: 0,
     });
 
     await WalletModel.create({ userId: user._id, balance: 500, lifetimeEarned: 500 });
@@ -486,7 +486,7 @@ authRouter.get(
         emailVerified: user.emailVerified,
         isGuest: false,
         coins: wallet?.balance ?? 0,
-        rating: rating?.currentRating ?? 1000,
+        rating: rating?.currentRating ?? 0,
       },
     });
   })

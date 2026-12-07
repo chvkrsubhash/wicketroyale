@@ -101,8 +101,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
             key={t.id}
             className={`pointer-events-auto p-gutter-md rounded-md border flex items-center justify-between gap-gutter-sm text-body-sm font-medium shadow-lg ${
               t.type === 'success'
-                ? 'bg-stadium-green border-success text-primary-text'
-                : 'bg-dark-surface-container-low border-royal-gold text-primary-text'
+                ? 'bg-emerald-50 border-emerald-600 text-[#0F172A]'
+                : 'bg-white border-royal-gold text-[#0F172A]'
             }`}
           >
             <span>{t.message}</span>
