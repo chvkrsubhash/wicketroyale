@@ -16,6 +16,7 @@ interface DashboardDTO {
   username: string;
   level: number;
   xp: number;
+  claimedLevelRewards?: number[];
   coins: number;
   rating: number;
   rankTier: string;
@@ -23,9 +24,19 @@ interface DashboardDTO {
   losses: number;
   winRate: number;
   currentStreak: number;
+  bestStreak: number;
   totalMatches: number;
   collectionOwned: number;
   collectionTotal: number;
+  activeMatch?: { matchId: string; mode: string } | null;
+}
+
+interface MaintenanceDTO {
+  enabled: boolean;
+  endsAt: string | null;
+  title: string;
+  gameNews: string;
+  updateInfo: string;
 }
 
 interface CardDTO {
@@ -46,6 +57,9 @@ interface MatchStateDTO {
   state: string;
   roundNumber: number;
   activePlayerId: string;
+  blockedStat?: string | null;
+  turnDeadlineAt?: number;
+  matchDeadlineAt?: number;
   tossCompleted: boolean;
   prizePileCount: number;
   winnerId: string | null;
@@ -71,6 +85,41 @@ const RANK_LEAGUES = [
   { name: 'Legends', slug: 'legends', min: 5000, max: null },
 ];
 
+const LEVEL_MILESTONES = [
+  { level: 2, xp: 100, label: '100 Coins' },
+  { level: 3, xp: 300, label: '100 Coins' },
+  { level: 4, xp: 600, label: '150 Coins + 1x Rare Card' },
+  { level: 5, xp: 1000, label: '150 Coins + 1x Card Opener Pack' },
+  { level: 6, xp: 1500, label: '150 Coins' },
+  { level: 7, xp: 2100, label: '150 Coins' },
+  { level: 8, xp: 2800, label: '200 Coins + 1x Rare Card' },
+  { level: 9, xp: 3600, label: '200 Coins + 1x Epic Card' },
+  { level: 10, xp: 4500, label: '250 Coins + 1x Epic Card' },
+];
+
+function getLevelProgress(xp: number) {
+  let lvl = 1;
+  let prevXp = 0;
+  let nextXp = 100;
+  for (const m of LEVEL_MILESTONES) {
+    if (xp >= m.xp) {
+      lvl = m.level;
+      prevXp = m.xp;
+    } else {
+      nextXp = m.xp;
+      break;
+    }
+  }
+  if (xp >= 4500) {
+    const extra = Math.floor((xp - 4500) / 1000);
+    lvl = 10 + extra;
+    prevXp = 4500 + extra * 1000;
+    nextXp = prevXp + 1000;
+  }
+  const pct = nextXp > prevXp ? Math.round(((xp - prevXp) / (nextXp - prevXp)) * 100) : 100;
+  return { level: lvl, prevXp, nextXp, pct: Math.min(100, Math.max(0, pct)) };
+}
+
 const ARENA_STATS = [
   { key: 'matches', label: 'Matches' },
   { key: 'runs', label: 'Runs' },
@@ -88,6 +137,7 @@ const COMMENTARY: Record<string, { win: string; lose: string }> = {
   bowlingAverage: { win: 'Deadly precision! Your bowling average dominated!', lose: 'Opponent’s sharp bowling average beat you!' },
   bowlingEconomy: { win: 'Tight spell! You choked the run rate!', lose: 'Opponent’s tight economy tied you down!' },
   runs: { win: 'Run machine! Massive total!', lose: 'Opponent outscored you!' },
+  battingStrikeRate: { win: 'Blistering strike rate! Boundaries everywhere!', lose: 'Opponent’s strike rate overwhelmed you!' },
 };
 
 function getLeague(rating: number) {
@@ -109,10 +159,36 @@ function StadiumPitchBackdrop() {
   );
 }
 
+function BatBallLoader({ message, subMessage, onCancel }: { message: string; subMessage?: string; onCancel?: () => void }) {
+  return (
+    <div className="stadium-wrap" style={{ justifyContent: 'center', alignItems: 'center', padding: 14 }}>
+      <StadiumPitchBackdrop />
+      <div className="hud-card-gold" style={{ position: 'relative', zIndex: 10, padding: 18, textAlign: 'center', width: 'min(320px, 100%)' }}>
+        <div className="wr-cricket">
+          <span className="wr-stumps"><i /><i /><i /></span>
+          <span className="wr-bat" />
+          <span className="wr-ball" />
+        </div>
+        <div style={{ fontWeight: 900, fontSize: 15 }}>{message}</div>
+        {subMessage && <div style={{ fontSize: 11, color: '#334155', marginTop: 4 }}>{subMessage}</div>}
+        {onCancel && (
+          <button className="btn btn-red" style={{ marginTop: 10 }} onClick={onCancel}>
+            Cancel Queue
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [opening, setOpening] = useState(true);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [startingMatch, setStartingMatch] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [dash, setDash] = useState<DashboardDTO | null>(null);
+  const [maintenance, setMaintenance] = useState<MaintenanceDTO | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -130,11 +206,16 @@ export default function App() {
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileTab, setProfileTab] = useState<'PROFILE' | 'STATS' | 'SETTINGS'>('PROFILE');
+  const [achievements, setAchievements] = useState<{ _id: string; title: string; progress: number; targetCount: number; completed: boolean }[]>([]);
+  const [levelModalLvl, setLevelModalLvl] = useState<number | null>(null);
+
   const [leaguesOpen, setLeaguesOpen] = useState(false);
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [packsOpen, setPacksOpen] = useState(false);
+  const [tournamentsOpen, setTournamentsOpen] = useState(false);
   const [collection, setCollection] = useState<CardDTO[]>([]);
   const [packs, setPacks] = useState<{ _id: string; name: string; priceCoins: number }[]>([]);
+  const [tournaments, setTournaments] = useState<{ _id: string; name: string; status: string; entryFeeCoins: number }[]>([]);
 
   const [queuedMode, setQueuedMode] = useState<'QUICK_PLAY' | 'RANKED' | null>(null);
   const [waitSec, setWaitSec] = useState(0);
@@ -150,8 +231,16 @@ export default function App() {
     setDash(d);
   }, []);
 
+  const checkMaintenance = useCallback(() => {
+    apiFetch<MaintenanceDTO>('/maintenance').then(setMaintenance).catch(() => {});
+  }, []);
+
   useEffect(() => {
     const t = setTimeout(() => setOpening(false), 2200);
+    const clock = setInterval(() => setNowMs(Date.now()), 1000);
+    checkMaintenance();
+    const mPoll = setInterval(checkMaintenance, 15000);
+
     (async () => {
       try {
         if (getToken()) {
@@ -163,10 +252,17 @@ export default function App() {
         }
       } catch {
         setToken(null);
+      } finally {
+        setCheckingAuth(false);
       }
     })();
-    return () => clearTimeout(t);
-  }, [loadDash]);
+
+    return () => {
+      clearTimeout(t);
+      clearInterval(clock);
+      clearInterval(mPoll);
+    };
+  }, [loadDash, checkMaintenance]);
 
   useEffect(() => {
     if (!queuedMode) return;
@@ -235,6 +331,7 @@ export default function App() {
 
   async function startAI(isTutorial = false) {
     setBattleOpen(false);
+    setStartingMatch(true);
     try {
       const m = await apiFetch<MatchStateDTO>('/matches/practice', {
         method: 'POST',
@@ -243,6 +340,8 @@ export default function App() {
       setMatch(m);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to start match');
+    } finally {
+      setStartingMatch(false);
     }
   }
 
@@ -293,6 +392,17 @@ export default function App() {
     }
   }
 
+  async function claimLevelReward(lvl: number) {
+    try {
+      const res = await apiFetch<{ coinsAwarded: number }>(`/rewards/level/${lvl}/claim`, { method: 'POST' });
+      notify(`Claimed Level ${lvl} reward: +${res.coinsAwarded} Coins!`);
+      setLevelModalLvl(null);
+      await loadDash();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to claim reward');
+    }
+  }
+
   const errorModal = errorMsg && (
     <div className="modal-backdrop" style={{ zIndex: 100 }} onClick={() => setErrorMsg(null)}>
       <div className="error-rect" onClick={(e) => e.stopPropagation()}>
@@ -311,6 +421,62 @@ export default function App() {
           Loading Wicket Royale...
         </div>
       </div>
+    );
+  }
+
+  if (checkingAuth) {
+    return <BatBallLoader message="Starting Wicket Royale..." subMessage="Verifying session and connecting to stadium" />;
+  }
+
+  if (maintenance?.enabled && user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN') {
+    const endMs = maintenance.endsAt ? new Date(maintenance.endsAt).getTime() : 0;
+    const rem = endMs > nowMs ? endMs - nowMs : 0;
+    const totalSec = Math.floor(rem / 1000);
+    const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const ss = String(totalSec % 60).padStart(2, '0');
+
+    return (
+      <div className="stadium-wrap" style={{ justifyContent: 'center', alignItems: 'center', padding: 14 }}>
+        <StadiumPitchBackdrop />
+        <div style={{ position: 'relative', zIndex: 10, width: 'min(480px, 100%)', display: 'grid', gap: 10 }}>
+          <div className="hud-card-gold" style={{ padding: 16, textAlign: 'center' }}>
+            <div style={{ fontWeight: 900, fontSize: 18 }}>{maintenance.title}</div>
+            <div style={{ fontSize: 22, fontWeight: 900, fontFamily: 'monospace', margin: '10px 0', color: '#b8860b' }}>
+              {rem > 0 ? `${hh} : ${mm} : ${ss}` : 'Resuming Shortly'}
+            </div>
+            <button className="btn btn-green" onClick={checkMaintenance}>Refresh Status</button>
+          </div>
+          <div className="hud-card-gold" style={{ padding: 12 }}>
+            <strong style={{ fontSize: 12 }}>Game News</strong>
+            <p style={{ fontSize: 12, margin: '4px 0 0', color: '#1e293b' }}>{maintenance.gameNews}</p>
+          </div>
+          <div className="hud-card" style={{ padding: 12, borderColor: '#166534' }}>
+            <strong style={{ fontSize: 12 }}>Update Info</strong>
+            <p style={{ fontSize: 12, margin: '4px 0 0', color: '#1e293b' }}>{maintenance.updateInfo}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (startingMatch) {
+    return <BatBallLoader message="Preparing Arena..." subMessage={`Setting up ${format === 'T20I' ? 'T20' : format} • ${deckSize} Cards match`} />;
+  }
+
+  if (queuedMode) {
+    return (
+      <>
+        <BatBallLoader
+          message={queuedMode === 'RANKED' ? `Searching Ranked Opponent... (${waitSec}s)` : `Searching Regular Opponent... (${waitSec}s)`}
+          subMessage={`Matching ${format === 'T20I' ? 'T20' : format} • ${deckSize} Cards • Searching for live opponent`}
+          onCancel={() => {
+            getMobileSocket().emit('matchmaking:cancel');
+            setQueuedMode(null);
+          }}
+        />
+        {errorModal}
+      </>
     );
   }
 
@@ -349,48 +515,39 @@ export default function App() {
     );
   }
 
-  if (queuedMode) {
-    return (
-      <div className="stadium-wrap" style={{ justifyContent: 'center', alignItems: 'center', padding: 14 }}>
-        <StadiumPitchBackdrop />
-        <div className="hud-card-gold" style={{ position: 'relative', zIndex: 10, padding: 18, textAlign: 'center', width: 'min(320px, 100%)' }}>
-          <div className="wr-cricket">
-            <span className="wr-stumps"><i /><i /><i /></span>
-            <span className="wr-bat" />
-            <span className="wr-ball" />
-          </div>
-          <div style={{ fontWeight: 900, fontSize: 15 }}>
-            {queuedMode === 'RANKED' ? 'Searching Ranked Opponent...' : 'Searching Regular Opponent...'}
-          </div>
-          <div style={{ fontSize: 11, color: '#334155', margin: '4px 0 10px' }}>
-            Elapsed: {waitSec}s • {format === 'T20I' ? 'T20' : format} • {deckSize} Cards
-          </div>
-          <button className="btn btn-red" onClick={() => { getMobileSocket().emit('matchmaking:cancel'); setQueuedMode(null); }}>
-            Cancel Queue
-          </button>
-        </div>
-        {errorModal}
-      </div>
-    );
-  }
-
   if (match) {
     const isDone = match.state === 'MATCH_COMPLETED';
     const isYourTurn = match.activePlayerId === match.you.userId && !isDone;
     const roundRes = match.lastRoundResult;
+    const turnSec = match.turnDeadlineAt ? Math.max(0, Math.floor((match.turnDeadlineAt - nowMs) / 1000)) : 0;
 
     return (
       <div className="stadium-wrap" style={{ paddingBottom: 12 }}>
         <StadiumPitchBackdrop />
-        <div style={{ position: 'relative', zIndex: 10, display: 'flex', justifyContent: 'space-between', padding: '6px 8px', gap: 6 }}>
+        <div style={{ position: 'relative', zIndex: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 8px', gap: 6 }}>
           <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
             {match.you.username}: {match.you.deckCount + match.you.wonCount}
           </div>
           <div className="hud-card-gold" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 900 }}>
-            Round {match.roundNumber} • Prize {match.prizePileCount}
+            R{match.roundNumber} • ⏱{turnSec}s • Prize {match.prizePileCount}
           </div>
-          <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
-            {match.opponent.username}: {match.opponent.deckCount + match.opponent.wonCount}
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
+              {match.opponent.username}: {match.opponent.deckCount + match.opponent.wonCount}
+            </div>
+            {!isDone && (
+              <button
+                className="btn btn-red"
+                style={{ padding: '4px 7px', fontSize: 10 }}
+                onClick={async () => {
+                  await apiFetch(`/matches/${match.matchId}/surrender`, { method: 'POST' }).catch(() => {});
+                  setMatch(null);
+                  void loadDash();
+                }}
+              >
+                Leave
+              </button>
+            )}
           </div>
         </div>
 
@@ -413,7 +570,6 @@ export default function App() {
           </div>
         ) : (
           <div className="battle-grid">
-            {/* Compact Your Card */}
             {match.yourCurrentCard && (
               <div className="hud-card-gold" style={{ padding: 7 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
@@ -430,14 +586,15 @@ export default function App() {
                 <div style={{ display: 'grid', gap: 3 }}>
                   {ARENA_STATS.map((st) => {
                     const val = match.yourCurrentCard?.stats?.[st.key];
+                    const blocked = match.blockedStat === st.key;
                     return (
                       <button
                         key={st.key}
-                        disabled={!isYourTurn || val === null || val === undefined}
+                        disabled={!isYourTurn || blocked || val === null || val === undefined}
                         onClick={() => void playStat(st.key)}
-                        style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 6px', fontSize: 10, fontWeight: 800, borderRadius: 4, border: '1px solid #166534', background: isYourTurn ? '#f0fdf4' : '#f1f5f9', color: '#0f172a', cursor: 'pointer' }}
+                        style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 6px', fontSize: 10, fontWeight: 800, borderRadius: 4, border: '1px solid #166534', background: blocked ? '#fee2e2' : isYourTurn ? '#f0fdf4' : '#f1f5f9', color: '#0f172a', cursor: 'pointer', opacity: blocked ? 0.55 : 1 }}
                       >
-                        <span>{st.label}</span>
+                        <span>{st.label}{blocked ? ' (2x)' : ''}</span>
                         <span>{val ?? 'N/A'}</span>
                       </button>
                     );
@@ -446,13 +603,11 @@ export default function App() {
               </div>
             )}
 
-            {/* Center VS */}
             <div className="hud-card" style={{ padding: 8, textAlign: 'center' }}>
               <div style={{ fontWeight: 900, fontSize: 14, color: '#b8860b' }}>VS</div>
               <div style={{ fontSize: 10, fontWeight: 800, marginTop: 4 }}>{isYourTurn ? 'Your Turn!' : 'Opponent...'}</div>
             </div>
 
-            {/* Compact Opponent Card */}
             <div className="hud-card" style={{ padding: 7, textAlign: 'center' }}>
               {match.revealedOpponentCard ? (
                 <div style={{ padding: '10px 2px' }}>
@@ -488,18 +643,28 @@ export default function App() {
   }
 
   const league = getLeague(dash.rating);
+  const leagueIdx = RANK_LEAGUES.findIndex((t) => t.slug === league.slug);
+  const nextLeague = leagueIdx >= 0 && leagueIdx < RANK_LEAGUES.length - 1 ? RANK_LEAGUES[leagueIdx + 1] : null;
+  const unclaimedMilestone = LEVEL_MILESTONES.find((m) => dash.level >= m.level && !(dash.claimedLevelRewards ?? []).includes(m.level));
+  const lvlProg = getLevelProgress(dash.xp);
 
   return (
     <div className="stadium-wrap">
       <StadiumPitchBackdrop />
 
-      {/* Clash-Style Main Lobby HUD (Compact Mobile Scale) */}
       <section className="hud-frame">
-        {/* TOP ROW: Top-Left Cluster & Top-Right Cluster */}
+        {/* TOP ROW */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-          {/* Top-Left Vertical Stack */}
           <div style={{ display: 'grid', gap: 5 }}>
-            <button onClick={() => setProfileOpen(true)} className="hud-card-gold" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 10px 5px 6px', cursor: 'pointer', textAlign: 'left' }}>
+            <button
+              onClick={async () => {
+                setProfileOpen(true);
+                const a = await apiFetch<{ _id: string; title: string; progress: number; targetCount: number; completed: boolean }[]>('/achievements').catch(() => []);
+                setAchievements(a);
+              }}
+              className="hud-card-gold"
+              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 10px 5px 6px', cursor: 'pointer', textAlign: 'left' }}
+            >
               <div style={{ position: 'relative', width: 32, height: 32, borderRadius: 6, background: '#dcfce7', border: '1.5px solid #166534', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 12 }}>
                 {dash.username.slice(0, 2).toUpperCase()}
                 <span style={{ position: 'absolute', bottom: -4, right: -4, background: '#fcd34d', border: '1px solid #b8860b', borderRadius: 4, padding: '0 3px', fontSize: 9, fontWeight: 900 }}>
@@ -519,9 +684,26 @@ export default function App() {
                 <div style={{ fontSize: 11, fontWeight: 900, color: '#b8860b' }}>{league.name} • {dash.rating}</div>
               </div>
             </button>
+
+            <button
+              onClick={async () => {
+                const t = await apiFetch<{ _id: string; name: string; status: string; entryFeeCoins: number }[]>('/tournaments').catch(() => []);
+                setTournaments(t);
+                setTournamentsOpen(true);
+              }}
+              className="hud-card"
+              style={{ padding: '4px 9px', fontSize: 11, fontWeight: 800, cursor: 'pointer', textAlign: 'left' }}
+            >
+              🏆 Tournaments
+            </button>
+
+            {unclaimedMilestone && (
+              <button onClick={() => setLevelModalLvl(unclaimedMilestone.level)} className="btn btn-gold" style={{ fontSize: 10, padding: '4px 8px' }}>
+                🎉 Level {unclaimedMilestone.level} Reward Ready!
+              </button>
+            )}
           </div>
 
-          {/* Top-Right Cluster: Coins & Rating + Shop & Packs */}
           <div style={{ display: 'grid', gap: 5, justifyItems: 'end' }}>
             <div style={{ display: 'flex', gap: 5 }}>
               <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 900 }}>
@@ -545,10 +727,29 @@ export default function App() {
           </div>
         </div>
 
-        {/* BOTTOM ROW: Bottom-Left Battle + Daily Pass & Bottom-Right Quick-Slots */}
+        {/* ACTIVE MATCH REJOIN */}
+        {dash.activeMatch && (
+          <div className="hud-card-gold" style={{ padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '0 auto', width: 'min(360px, 100%)' }}>
+            <div>
+              <div style={{ fontSize: 10, fontWeight: 800, color: '#166534' }}>ACTIVE MATCH IN PROGRESS</div>
+              <div style={{ fontSize: 12, fontWeight: 900 }}>{dash.activeMatch.mode} Battle</div>
+            </div>
+            <button
+              className="btn btn-green"
+              onClick={async () => {
+                const s = await apiFetch<MatchStateDTO>(`/matches/${dash.activeMatch!.matchId}/state`).catch(() => null);
+                if (s) setMatch(s);
+              }}
+            >
+              Rejoin →
+            </button>
+          </div>
+        )}
+
+        {/* BOTTOM ROW */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button onClick={() => setBattleOpen(true)} className="btn btn-gold" style={{ padding: '9px 16px', textAlign: 'left', boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>
+            <button onClick={() => setBattleOpen(true)} className="btn btn-gold" style={{ padding: '9px 16px', textAlign: 'left' }}>
               <div style={{ fontSize: 15, fontWeight: 900 }}>⚔️ BATTLE</div>
               <div style={{ fontSize: 9, fontWeight: 700 }}>Regular &amp; Ranked</div>
             </button>
@@ -598,21 +799,15 @@ export default function App() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#f8fafc', borderBottom: '1px solid #cbd5e1' }}>
               <div style={{ display: 'flex', gap: 4 }}>
                 {(['MULTIPLAYER', 'SINGLE_PLAYER', 'PRACTICE'] as const).map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setBattleTab(t)}
-                    className="btn"
-                    style={{ padding: '4px 8px', fontSize: 10, background: battleTab === t ? '#fcd34d' : '#fff', borderColor: battleTab === t ? '#b8860b' : '#cbd5e1' }}
-                  >
+                  <button key={t} onClick={() => setBattleTab(t)} className="btn" style={{ padding: '4px 8px', fontSize: 10, background: battleTab === t ? '#fcd34d' : '#fff', borderColor: battleTab === t ? '#b8860b' : '#cbd5e1' }}>
                     {t === 'MULTIPLAYER' ? 'Multiplayer' : t === 'SINGLE_PLAYER' ? 'Single Player' : 'Practice'}
                   </button>
                 ))}
               </div>
               <button className="btn btn-red" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => setBattleOpen(false)}>✕</button>
             </div>
-
             <div style={{ padding: 12, display: 'grid', gap: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {(['T20I', 'ODI', 'TEST'] as const).map((fmt) => (
                     <button key={fmt} onClick={() => setFormat(fmt)} className="btn" style={{ padding: '3px 7px', fontSize: 10, background: format === fmt ? '#fcd34d' : '#fff', borderColor: format === fmt ? '#b8860b' : '#cbd5e1' }}>
@@ -626,7 +821,6 @@ export default function App() {
                   <option value={15}>15 Cards</option>
                 </select>
               </div>
-
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <div className="hud-card" style={{ padding: 10, textAlign: 'center', display: 'grid', gap: 6 }}>
                   <div style={{ fontWeight: 900, fontSize: 13 }}>REGULAR BATTLE</div>
@@ -637,7 +831,6 @@ export default function App() {
                     <button className="btn btn-green" style={{ fontSize: 11 }} onClick={() => void startAI(false)}>FIND A MATCH</button>
                   )}
                 </div>
-
                 <div className="hud-card-gold" style={{ padding: 10, textAlign: 'center', display: 'grid', gap: 6 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 9 }}>
                     <span style={{ fontWeight: 800, color: '#b8860b' }}>SEASON 4</span>
@@ -663,12 +856,12 @@ export default function App() {
       {/* Player Profile Modal */}
       {profileOpen && (
         <div className="modal-backdrop" onClick={() => setProfileOpen(false)}>
-          <div className="hud-card-gold" style={{ width: 'min(440px, 100%)', maxHeight: '85dvh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="hud-card-gold" style={{ width: 'min(480px, 100%)', maxHeight: '86dvh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#f8fafc', borderBottom: '1px solid #cbd5e1' }}>
               <div style={{ display: 'flex', gap: 4 }}>
                 {(['PROFILE', 'STATS', 'SETTINGS'] as const).map((t) => (
                   <button key={t} onClick={() => setProfileTab(t)} className="btn" style={{ padding: '4px 8px', fontSize: 10, background: profileTab === t ? '#fcd34d' : '#fff', borderColor: profileTab === t ? '#b8860b' : '#cbd5e1' }}>
-                    {t === 'PROFILE' ? 'My Profile' : t === 'STATS' ? 'Stats' : 'Settings'}
+                    {t === 'PROFILE' ? 'My Profile' : t === 'STATS' ? 'Stats & Achievements' : 'Settings'}
                   </button>
                 ))}
               </div>
@@ -695,28 +888,80 @@ export default function App() {
                 </>
               )}
               {profileTab === 'STATS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                  <div className="hud-card" style={{ padding: 8 }}><div style={{ fontSize: 10, color: '#334155' }}>XP</div><strong>{dash.xp}</strong></div>
-                  <div className="hud-card" style={{ padding: 8 }}><div style={{ fontSize: 10, color: '#334155' }}>Streak</div><strong>{dash.currentStreak} Wins</strong></div>
-                  <div className="hud-card" style={{ padding: 8 }}><div style={{ fontSize: 10, color: '#334155' }}>Wins</div><strong>{dash.wins}</strong></div>
-                  <div className="hud-card" style={{ padding: 8 }}><div style={{ fontSize: 10, color: '#334155' }}>Losses</div><strong>{dash.losses}</strong></div>
+                <div style={{ display: 'grid', gap: 8 }}>
+                  <div className="hud-card" style={{ padding: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800 }}>
+                      <span>Level {dash.level} Progression</span>
+                      <span>{dash.xp} / {lvlProg.nextXp} XP</span>
+                    </div>
+                    <div style={{ height: 8, background: '#e2e8f0', borderRadius: 99, margin: '6px 0', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${lvlProg.pct}%`, background: '#166534' }} />
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+                      {LEVEL_MILESTONES.map((m) => {
+                        const unlocked = dash.level >= m.level;
+                        const claimed = (dash.claimedLevelRewards ?? []).includes(m.level);
+                        return (
+                          <div key={m.level} className="hud-card" style={{ minWidth: 120, padding: 6, fontSize: 10, background: claimed ? '#ecfdf5' : unlocked ? '#fef9e7' : '#f8fafc' }}>
+                            <strong>Lvl {m.level} ({m.xp} XP)</strong>
+                            <div style={{ color: '#334155', margin: '3px 0' }}>{m.label}</div>
+                            {unlocked && !claimed && (
+                              <button className="btn btn-green" style={{ padding: '2px 6px', fontSize: 9 }} onClick={() => setLevelModalLvl(m.level)}>Claim</button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                    <div className="hud-card" style={{ padding: 7 }}><div style={{ fontSize: 10, color: '#334155' }}>Wins / Losses</div><strong>{dash.wins} / {dash.losses}</strong></div>
+                    <div className="hud-card" style={{ padding: 7 }}><div style={{ fontSize: 10, color: '#334155' }}>Streak / Best</div><strong>{dash.currentStreak} / {dash.bestStreak}</strong></div>
+                  </div>
+                  {achievements.length > 0 && (
+                    <div style={{ display: 'grid', gap: 4 }}>
+                      {achievements.slice(0, 4).map((a) => (
+                        <div key={a._id} className="hud-card" style={{ padding: 6, display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+                          <strong>{a.title}</strong>
+                          <span>{a.progress}/{a.targetCount}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
-              {profileTab === 'SETTINGS' && (
-                <button className="btn btn-red" onClick={logout}>Sign Out of Wicket Royale</button>
-              )}
+              {profileTab === 'SETTINGS' && <button className="btn btn-red" onClick={logout}>Sign Out of Wicket Royale</button>}
             </div>
           </div>
         </div>
       )}
 
-      {/* Ranked Leagues Modal */}
+      {/* Celebratory Level Up Claim Modal */}
+      {levelModalLvl !== null && (
+        <div className="modal-backdrop" onClick={() => setLevelModalLvl(null)}>
+          <div className="hud-card-gold" style={{ width: 'min(320px, 100%)', padding: 18, textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ fontSize: 11, fontWeight: 900, color: '#166534' }}>MILESTONE UNLOCKED</div>
+            <h2 style={{ margin: '4px 0', fontSize: 22 }}>🎉 LEVEL UP!</h2>
+            <p style={{ fontSize: 12, color: '#334155', margin: '0 0 12px' }}>
+              Level {levelModalLvl}: {LEVEL_MILESTONES.find((m) => m.level === levelModalLvl)?.label || 'Reward Ready'}
+            </p>
+            <button className="btn btn-green" style={{ width: '100%' }} onClick={() => void claimLevelReward(levelModalLvl)}>
+              Claim Reward
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Ranked Leagues Roadmap Modal */}
       {leaguesOpen && (
         <div className="modal-backdrop" onClick={() => setLeaguesOpen(false)}>
-          <div className="hud-card-gold" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 14 }} onClick={(e) => e.stopPropagation()}>
+          <div className="hud-card-gold" style={{ width: 'min(400px, 100%)', maxHeight: '82dvh', overflowY: 'auto', padding: 14 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <strong>7 Ranked Leagues</strong>
+              <strong>7 Ranked Leagues Roadmap</strong>
               <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b' }} onClick={() => setLeaguesOpen(false)}>✕</span>
+            </div>
+            <div className="hud-card" style={{ padding: 8, marginBottom: 8, background: '#fef9e7', fontSize: 11 }}>
+              <div><strong>Current:</strong> {league.name} (🏆 {dash.rating})</div>
+              <div><strong>Promotion Target:</strong> {nextLeague ? `${nextLeague.min - dash.rating} more trophies for ${nextLeague.name}` : 'Max Tier Reached!'}</div>
             </div>
             {RANK_LEAGUES.map((t) => (
               <div key={t.slug} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 7, border: '1px solid #cbd5e1', borderRadius: 6, marginBottom: 5, background: t.name === league.name ? '#fef9e7' : '#f8fafc' }}>
@@ -731,12 +976,33 @@ export default function App() {
         </div>
       )}
 
+      {/* Tournaments Modal */}
+      {tournamentsOpen && (
+        <div className="modal-backdrop" onClick={() => setTournamentsOpen(false)}>
+          <div className="hud-card-gold" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 14 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+              <strong>Tournaments</strong>
+              <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b' }} onClick={() => setTournamentsOpen(false)}>✕</span>
+            </div>
+            {tournaments.length === 0 ? (
+              <div style={{ fontSize: 12, color: '#334155' }}>No active tournaments right now.</div>
+            ) : (
+              tournaments.map((t) => (
+                <div key={t._id} className="hud-card" style={{ padding: 8, marginBottom: 6, fontSize: 12 }}>
+                  <strong>{t.name}</strong> • {t.status} ({t.entryFeeCoins} 🪙)
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Collection Modal */}
       {collectionOpen && (
         <div className="modal-backdrop" onClick={() => setCollectionOpen(false)}>
           <div className="hud-card-gold" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 14 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <strong>Your Cards ({collection.length})</strong>
+              <strong>Your Owned Cards ({collection.length})</strong>
               <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b' }} onClick={() => setCollectionOpen(false)}>✕</span>
             </div>
             {collection.map((c) => (
