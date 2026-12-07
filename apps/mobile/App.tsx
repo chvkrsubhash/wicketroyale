@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-const GAME_URL = 'https://mwicketroyale.vercel.app/play';
+const GAME_URL = 'https://mwicketroyale.vercel.app/';
 const NativeWebView = WebView as unknown as React.ComponentType<Record<string, unknown>>;
 
 export default function App() {
