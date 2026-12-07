@@ -287,6 +287,33 @@ export default function App() {
   }, [queuedMode]);
 
   useEffect(() => {
+    if (!queuedMode || waitSec < 10) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiFetch<{ matchId: string }>('/matches/matchmaking/bot-fallback', {
+          method: 'POST',
+          body: JSON.stringify({ mode: queuedMode, format, deckSize }),
+        });
+        if (cancelled) return;
+        getMobileSocket().emit('matchmaking:cancel');
+        setQueuedMode(null);
+        setWaitSec(0);
+        const state = await apiFetch<MatchStateDTO>(`/matches/${res.matchId}/state`);
+        if (!cancelled) setMatch(state);
+      } catch (err) {
+        if (cancelled) return;
+        setQueuedMode(null);
+        setWaitSec(0);
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to start match');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [queuedMode, waitSec, format, deckSize]);
+
+  useEffect(() => {
     if (!match) return;
     const sock = getMobileSocket();
     sock.emit('match:join', { matchId: match.matchId });

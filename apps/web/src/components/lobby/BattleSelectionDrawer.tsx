@@ -64,6 +64,33 @@ export function BattleSelectionDrawer({
     return () => clearInterval(id);
   }, [queuedMode]);
 
+  useEffect(() => {
+    if (!queuedMode || waitSec < 10) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiFetch<{ matchId: string }>('/matches/matchmaking/bot-fallback', {
+          method: 'POST',
+          body: JSON.stringify({ mode: queuedMode, format, deckSize }),
+        });
+        if (cancelled) return;
+        getSocket().emit('matchmaking:cancel');
+        setQueuedMode(null);
+        setWaitSec(0);
+        onClose();
+        router.push(`/battle/${res.matchId}`);
+      } catch (err) {
+        if (cancelled) return;
+        setQueuedMode(null);
+        setWaitSec(0);
+        pushToast('error', (err as Error).message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [queuedMode, waitSec, format, deckSize, onClose, pushToast, router]);
+
   if (!open) return null;
 
   if (queuedMode) {
@@ -107,15 +134,16 @@ export function BattleSelectionDrawer({
       return;
     }
 
+    setQueuedMode(mode);
+    setWaitSec(0);
+
     getSocket().emit(
       'matchmaking:join',
       { mode, format, deckSize },
       (ack?: { ok: boolean; error?: string }) => {
         if (ack && !ack.ok) {
+          setQueuedMode(null);
           pushToast('error', ack.error || 'Unable to join queue');
-        } else {
-          setQueuedMode(mode);
-          setWaitSec(0);
         }
       }
     );

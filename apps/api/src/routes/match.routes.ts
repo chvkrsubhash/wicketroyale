@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { startPracticeMatchSchema, statKeySchema } from '@wicket-royale/validation';
 import { requireAuth } from '../middleware/auth.js';
-import { MatchModel, MatchRoundModel } from '../models/Gameplay.js';
+import { MatchModel, MatchRoundModel, RatingModel } from '../models/Gameplay.js';
 import { matchService } from '../services/match.service.js';
 import { AppError, asyncHandler, ok } from '../utils/response.js';
 
@@ -24,6 +24,37 @@ matchRouter.post(
     });
 
     ok(res, state, 'Practice match started', undefined, 201);
+  })
+);
+
+matchRouter.post(
+  '/matchmaking/bot-fallback',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const mode = req.body?.mode === 'RANKED' ? 'RANKED' : 'QUICK_PLAY';
+    const format = (['TEST', 'ODI', 'T20I'].includes(String(req.body?.format))
+      ? String(req.body.format)
+      : 'T20I') as 'TEST' | 'ODI' | 'T20I';
+    const rawSize = Number(req.body?.deckSize ?? 5);
+    const deckSize = ([5, 10, 15, 20].includes(rawSize) ? rawSize : 5) as 5 | 10 | 15 | 20;
+
+    const ratingDoc = req.user!.isGuest
+      ? null
+      : await RatingModel.findOne({ userId: req.user!.userId }).lean();
+    const rating = ratingDoc?.currentRating ?? 0;
+
+    const result = await matchService.startBotFallbackMatch({
+      userId: req.user!.userId,
+      username: req.user!.username,
+      rating,
+      isGuest: req.user!.isGuest,
+      mode,
+      format,
+      deckSize,
+      turnTimerSeconds: 20,
+    });
+
+    ok(res, result, 'Bot opponent matched', undefined, 201);
   })
 );
 
