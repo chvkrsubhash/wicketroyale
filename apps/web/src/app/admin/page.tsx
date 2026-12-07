@@ -54,7 +54,7 @@ export default function AdminOverviewPage() {
     setMaintTitle(maintData.title);
     setGameNews(maintData.gameNews);
     setUpdateInfo(maintData.updateInfo);
-    setCricketDataNote(maintData.cricketDataNote);
+    setCricketDataNote(maintData.cricketDataNote ?? '');
   }, [maintData]);
 
   async function saveMaintenance(nextEnabled: boolean) {

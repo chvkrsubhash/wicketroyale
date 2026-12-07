@@ -8,10 +8,11 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "concurrently -n API,WEB -c yellow,cyan \"npm run dev -w @wicket-royale/api\" \"npm run dev -w @wicket-royale/web\"",
+    "dev": "concurrently -n API,WEB,ADMIN -c yellow,cyan,magenta \"npm run dev -w @wicket-royale/api\" \"npm run dev -w @wicket-royale/web\" \"npm run dev -w @wicket-royale/admin\"",
     "dev:api": "npm run dev -w @wicket-royale/api",
     "dev:web": "npm run dev -w @wicket-royale/web",
-    "build": "npm run build:packages && npm run build -w @wicket-royale/api && npm run build -w @wicket-royale/web",
+    "dev:admin": "npm run dev -w @wicket-royale/admin",
+    "build": "npm run build:packages && npm run build -w @wicket-royale/api && npm run build -w @wicket-royale/web && npm run build -w @wicket-royale/admin",
     "build:packages": "npm run build -w @wicket-royale/shared-types && npm run build -w @wicket-royale/game-config && npm run build -w @wicket-royale/validation && npm run build -w @wicket-royale/game-engine",
     "typecheck": "npm run typecheck -ws --if-present",
     "lint": "npm run lint -ws --if-present",

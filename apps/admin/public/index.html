@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wicket Royale — Admin Console</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .topbar {
+      background: #ffffff;
+      border-bottom: 2px solid #b8860b;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 18px;
+      color: #0f172a;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      border: 1px solid #b8860b;
+      background: #fef3c7;
+      color: #0f172a;
+    }
+    .container {
+      max-width: 1140px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+    .card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .card-gold {
+      border-color: #b8860b;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #0f172a;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #0f172a;
+      background: #ffffff;
+      font-family: inherit;
+    }
+    button {
+      cursor: pointer;
+      padding: 9px 16px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      border: 2px solid #0f172a;
+      background: #e2e8f0;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-gold { background: #fcd34d; border-color: #b8860b; }
+    .btn-green { background: #bbf7d0; border-color: #166534; }
+    .btn-red { background: #fecaca; border-color: #991b1b; }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 14px;
+    }
+    .stat-label { font-size: 12px; color: #334155; font-weight: 600; }
+    .stat-val { font-size: 24px; font-weight: 900; margin-top: 4px; color: #0f172a; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      color: #0f172a;
+    }
+    th { font-size: 11px; text-transform: uppercase; color: #334155; }
+    .hidden { display: none !important; }
+    .error-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .error-rect {
+      background: #ffffff;
+      border: 2px solid #991b1b;
+      border-radius: 2px;
+      width: min(440px, calc(100% - 32px));
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 16px 48px rgba(15, 23, 42, 0.35);
+    }
+    .toast-bar {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #dcfce7;
+      border: 2px solid #166534;
+      color: #0f172a;
+      padding: 10px 16px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 90;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>WICKET ROYALE</span>
+      <span class="badge">Dedicated Admin Console (:3001)</span>
+    </div>
+    <div id="admin-header-actions" class="hidden" style="display:flex;align-items:center;gap:10px;">
+      <span id="admin-user-label" style="font-size:13px;font-weight:700;"></span>
+      <button type="button" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Login View -->
+    <section id="login-view" class="card card-gold" style="max-width:440px;margin:48px auto;">
+      <h1 style="margin:0 0 6px;font-size:20px;font-weight:900;">Administrator Sign In</h1>
+      <p style="margin:0 0 16px;font-size:13px;color:#334155;">
+        Sign in with your ADMIN or SUPER_ADMIN credentials to manage Wicket Royale.
+      </p>
+      <form onsubmit="handleLogin(event)" style="display:grid;gap:12px;">
+        <div>
+          <label for="login-email">Admin Email or Username</label>
+          <input id="login-email" type="text" required placeholder="admin@wicketroyale.com" />
+        </div>
+        <div>
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••••••" />
+        </div>
+        <button type="submit" class="btn-gold">Sign In to Admin Console</button>
+      </form>
+    </section>
+
+    <!-- Dashboard View -->
+    <section id="dashboard-view" class="hidden">
+      <!-- Maintenance Mode & News Control -->
+      <div class="card card-gold">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <h2 style="margin:0;font-size:18px;font-weight:900;">Maintenance Mode &amp; News Control</h2>
+              <span id="maint-badge" class="badge">OFF (Live)</span>
+            </div>
+            <p style="margin:4px 0 0;font-size:12px;color:#334155;">
+              Control the player Maintenance Page countdown timer, Game News, and Update Info.
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="http://localhost:3000/maintenance" target="_blank" rel="noreferrer"
+               style="padding:9px 14px;border:1px solid #94a3b8;border-radius:4px;font-size:12px;font-weight:700;color:#0f172a;text-decoration:none;background:#f8fafc;">
+              Preview Maintenance Page ↗
+            </a>
+            <button id="maint-toggle-btn" type="button" class="btn-red" onclick="toggleMaintenance()">
+              Turn ON Maintenance Mode
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="m-title">Maintenance Title</label>
+            <input id="m-title" type="text" />
+          </div>
+          <div>
+            <label for="m-duration">Timer Duration (Minutes)</label>
+            <select id="m-duration">
+              <option value="15">15 Minutes</option>
+              <option value="30" selected>30 Minutes</option>
+              <option value="60">60 Minutes (1 Hour)</option>
+              <option value="120">120 Minutes (2 Hours)</option>
+            </select>
+          </div>
+          <div>
+            <label for="m-news">Game News</label>
+            <textarea id="m-news" rows="3"></textarea>
+          </div>
+          <div>
+            <label for="m-update">Update Info</label>
+            <textarea id="m-update" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+          <button type="button" class="btn-gold" onclick="saveMaintenance(currentMaintEnabled)">
+            Save Maintenance Content
+          </button>
+        </div>
+      </div>
+
+      <!-- Overview Metrics -->
+      <div class="card">
+        <h2 style="margin:0 0 12px;font-size:16px;font-weight:900;">Platform Overview</h2>
+        <div class="grid-4">
+          <div class="stat-box">
+            <div class="stat-label">Total Users</div>
+            <div id="stat-users" class="stat-val">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Active Matches / Rooms</div>
+            <div id="stat-active" class="stat-val">0 / 0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Players / Published Cards</div>
+            <div id="stat-cards" class="stat-val">0 / 0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Completed Matches / Reports</div>
+            <div id="stat-reports" class="stat-val">0 / 0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Users & Audit Logs -->
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin:0 0 10px;font-size:16px;font-weight:900;">Users</h2>
+          <table>
+            <thead>
+              <tr><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 10px;font-size:16px;font-weight:900;">Recent Audit Logs</h2>
+          <table>
+            <thead>
+              <tr><th>Admin</th><th>Action</th><th>Target</th></tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rectangular Centered Error Modal -->
+  <div id="error-modal" class="error-modal hidden" role="alertdialog" aria-modal="true">
+    <div class="error-rect">
+      <div style="font-size:20px;font-weight:900;color:#991b1b;margin-bottom:8px;">! Error</div>
+      <p id="error-msg" style="font-size:14px;color:#0f172a;margin:0 0 16px;"></p>
+      <button type="button" class="btn-red" onclick="closeError()">Dismiss</button>
+    </div>
+  </div>
+
+  <div id="toast-bar" class="toast-bar hidden"></div>
+
+  <script>
+    let currentMaintEnabled = false;
+
+    function showError(msg) {
+      document.getElementById('error-msg').textContent = msg;
+      document.getElementById('error-modal').classList.remove('hidden');
+    }
+    function closeError() {
+      document.getElementById('error-modal').classList.add('hidden');
+    }
+    function showToast(msg) {
+      const el = document.getElementById('toast-bar');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch('/api/v1' + path, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        ...opts,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.success === false) {
+        throw new Error(json?.error?.message || 'Request failed (' + res.status + ')');
+      }
+      return json.data;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      try {
+        const identifier = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const res = await api('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ identifier, password, rememberMe: true }),
+        });
+        if (res.user.role !== 'ADMIN' && res.user.role !== 'SUPER_ADMIN') {
+          await api('/auth/logout', { method: 'POST' });
+          showError('Access denied: Only ADMIN or SUPER_ADMIN accounts can access this console.');
+          return;
+        }
+        showToast('Signed in as ' + res.user.username);
+        await bootAdmin(res.user);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function logout() {
+      await api('/auth/logout', { method: 'POST' }).catch(() => {});
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('admin-header-actions').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+    }
+
+    function renderMaintUI(data) {
+      currentMaintEnabled = Boolean(data.enabled);
+      document.getElementById('m-title').value = data.title || '';
+      document.getElementById('m-news').value = data.gameNews || '';
+      document.getElementById('m-update').value = data.updateInfo || '';
+
+      const badge = document.getElementById('maint-badge');
+      const btn = document.getElementById('maint-toggle-btn');
+      if (currentMaintEnabled) {
+        badge.textContent = 'ACTIVE (Users Blocked)';
+        badge.style.background = '#fecaca';
+        badge.style.borderColor = '#991b1b';
+        btn.textContent = 'Turn OFF Maintenance Mode';
+        btn.className = 'btn-green';
+      } else {
+        badge.textContent = 'OFF (Live)';
+        badge.style.background = '#dcfce7';
+        badge.style.borderColor = '#166534';
+        btn.textContent = 'Turn ON Maintenance Mode';
+        btn.className = 'btn-red';
+      }
+    }
+
+    async function toggleMaintenance() {
+      await saveMaintenance(!currentMaintEnabled);
+    }
+
+    async function saveMaintenance(nextEnabled) {
+      try {
+        const res = await api('/admin/maintenance', {
+          method: 'PUT',
+          body: JSON.stringify({
+            enabled: nextEnabled,
+            durationMinutes: Number(document.getElementById('m-duration').value),
+            title: document.getElementById('m-title').value,
+            gameNews: document.getElementById('m-news').value,
+            updateInfo: document.getElementById('m-update').value,
+          }),
+        });
+        renderMaintUI(res);
+        showToast(nextEnabled ? 'Maintenance Mode Enabled' : 'Maintenance Mode Disabled');
+        await loadOverview();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function toggleUserStatus(id, nextStatus) {
+      try {
+        await api('/admin/users/' + id + '/status', {
+          method: 'PATCH',
+          body: JSON.stringify({ status: nextStatus }),
+        });
+        showToast('User status updated to ' + nextStatus);
+        await loadUsers();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function loadOverview() {
+      const ov = await api('/admin/overview');
+      document.getElementById('stat-users').textContent = ov.totalUsers ?? 0;
+      document.getElementById('stat-active').textContent = (ov.activeMatches ?? 0) + ' / ' + (ov.activeRooms ?? 0);
+      document.getElementById('stat-cards').textContent = (ov.totalPlayers ?? 0) + ' / ' + (ov.publishedCards ?? 0);
+      document.getElementById('stat-reports').textContent = (ov.completedMatches ?? 0) + ' / ' + (ov.openReports ?? 0);
+
+      const auditBody = document.getElementById('audit-tbody');
+      auditBody.innerHTML = (ov.recentAuditLogs || [])
+        .map((l) => `<tr><td>${l.actorName}</td><td>${l.action}</td><td>${l.targetType}</td></tr>`)
+        .join('');
+    }
+
+    async function loadUsers() {
+      const users = await api('/admin/users');
+      const tbody = document.getElementById('users-tbody');
+      tbody.innerHTML = (users || []).slice(0, 20).map((u) => {
+        const nextStatus = u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+        const btnLabel = u.status === 'ACTIVE' ? 'Suspend' : 'Activate';
+        return `<tr>
+          <td>${u.username}</td>
+          <td>${u.role}</td>
+          <td>${u.status}</td>
+          <td><button type="button" onclick="toggleUserStatus('${u._id}', '${nextStatus}')">${btnLabel}</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function bootAdmin(user) {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      document.getElementById('admin-header-actions').classList.remove('hidden');
+      document.getElementById('admin-user-label').textContent = user.username + ' (' + user.role + ')';
+
+      const [maint] = await Promise.all([api('/maintenance'), loadOverview(), loadUsers()]);
+      renderMaintUI(maint);
+    }
+
+    (async () => {
+      try {
+        const me = await api('/auth/me');
+        if (me?.user && (me.user.role === 'ADMIN' || me.user.role === 'SUPER_ADMIN')) {
+          await bootAdmin(me.user);
+        }
+      } catch {}
+    })();
+  </script>
+</body>
+</html>
+

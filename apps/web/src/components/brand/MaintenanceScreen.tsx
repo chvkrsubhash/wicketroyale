@@ -1,23 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { StadiumArenaBackground } from './StadiumArenaBackground';
-
-export interface MaintenancePlayerItem {
-  id: string;
-  playerName: string;
-  countryCode: string;
-  role: string;
-  format: string;
-  rarity: string;
-  overallRating: number;
-  matches: number | null;
-  runs: number | null;
-  wickets: number | null;
-  battingAverage: number | null;
-  bowlingAverage: number | null;
-}
 
 export interface MaintenanceStateDTO {
   enabled: boolean;
@@ -25,8 +9,7 @@ export interface MaintenanceStateDTO {
   title: string;
   gameNews: string;
   updateInfo: string;
-  cricketDataNote: string;
-  recentCricketData?: MaintenancePlayerItem[];
+  cricketDataNote?: string;
 }
 
 function formatCountdown(msRemaining: number): { hh: string; mm: string; ss: string; expired: boolean } {
@@ -67,7 +50,7 @@ export function MaintenanceScreen({
     <main className="relative min-h-screen p-4 sm:p-6 lg:p-8 flex items-center justify-center text-[#0F172A]">
       <StadiumArenaBackground />
 
-      <div className="relative z-10 w-full max-w-5xl space-y-5">
+      <div className="relative z-10 w-full max-w-4xl space-y-5">
         {/* Main Header + Countdown Timer */}
         <section className="rounded-xl border-2 border-[#B8860B] bg-white/95 p-6 shadow-xl text-center">
           <div className="inline-flex items-center gap-2 rounded-sm border border-[#B8860B] bg-amber-100 px-3 py-1 text-xs font-black uppercase tracking-wider text-[#0F172A]">
@@ -110,8 +93,8 @@ export function MaintenanceScreen({
             )}
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            {onRefresh && (
+          {onRefresh && (
+            <div className="mt-5 flex justify-center">
               <button
                 type="button"
                 onClick={onRefresh}
@@ -119,14 +102,8 @@ export function MaintenanceScreen({
               >
                 Refresh Status
               </button>
-            )}
-            <Link
-              href="/login"
-              className="rounded-md border-2 border-[#B8860B] bg-amber-200 px-5 py-2 text-xs font-black text-[#0F172A] hover:bg-amber-300"
-            >
-              Admin Sign In
-            </Link>
-          </div>
+            </div>
+          )}
         </section>
 
         {/* News & Update Info */}
@@ -159,53 +136,7 @@ export function MaintenanceScreen({
             </p>
           </article>
         </section>
-
-        {/* Recent Cricket Data */}
-        <section className="rounded-xl border-2 border-[#B8860B] bg-white/95 p-5 shadow-md space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="rounded-sm bg-sky-100 border border-sky-700 px-2 py-0.5 text-[10px] font-black uppercase text-[#0F172A]">
-                Recent Cricket Data
-              </span>
-              <h2 className="mt-1 font-headline text-base font-black text-[#0F172A]">
-                Synced Player &amp; Match Statistics
-              </h2>
-            </div>
-            <p className="text-xs font-medium text-[#334155]">{data.cricketDataNote}</p>
-          </div>
-
-          {data.recentCricketData && data.recentCricketData.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {data.recentCricketData.map((p) => (
-                <div
-                  key={p.id}
-                  className="rounded-lg border border-slate-300 bg-slate-50 p-3 flex flex-col justify-between gap-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-sm text-[#0F172A] truncate">
-                      {p.playerName}
-                    </span>
-                    <span className="rounded bg-amber-200 border border-[#B8860B] px-1.5 py-0.5 text-[10px] font-black text-[#0F172A] shrink-0">
-                      OVR {p.overallRating}
-                    </span>
-                  </div>
-                  <div className="text-[11px] font-semibold text-[#334155]">
-                    {p.countryCode} • {p.format} • {p.rarity}
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 pt-1 border-t border-slate-200 text-[11px] font-mono text-[#0F172A]">
-                    <span>MAT: {p.matches ?? '-'}</span>
-                    <span>RUNS: {p.runs ?? '-'}</span>
-                    <span>WKTS: {p.wickets ?? '-'}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-xs text-[#334155]">Cricket card database stats are up to date.</p>
-          )}
-        </section>
       </div>
     </main>
   );
 }
-
