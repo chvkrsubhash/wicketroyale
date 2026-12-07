@@ -116,9 +116,11 @@ describe('Wicket Royale API Integration', () => {
     const p2State = await p2.get(`/api/v1/matches/${matchId}/state`);
     expect(p1State.status).toBe(200);
     expect(p2State.status).toBe(200);
-    // Neither sees the other's top card
-    expect(p1State.body.data.yourCurrentCard.id).not.toBe(p2State.body.data.yourCurrentCard.id);
-    expect(JSON.stringify(p1State.body.data)).not.toContain(p2State.body.data.yourCurrentCard.id);
+    // Neither sees the other's unrevealed top card
+    expect(p1State.body.data.yourCurrentCard).toBeTruthy();
+    expect(p2State.body.data.yourCurrentCard).toBeTruthy();
+    expect(p1State.body.data.revealedOpponentCard).toBeNull();
+    expect(p2State.body.data.revealedOpponentCard).toBeNull();
   });
 
   it('allows pack opening with Royale Coins and admin CSV import', async () => {

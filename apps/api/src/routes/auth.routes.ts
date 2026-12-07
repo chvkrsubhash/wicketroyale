@@ -111,22 +111,27 @@ authRouter.post(
     };
 
     const [commons, rares, epics, legendaries] = await Promise.all([
-      CardModel.find({ ...baseCardFilter, rarity: 'COMMON' }).limit(4).lean(),
-      CardModel.find({ ...baseCardFilter, rarity: 'RARE' }).limit(2).lean(),
-      CardModel.find({ ...baseCardFilter, rarity: 'EPIC' }).limit(2).lean(),
-      CardModel.find({ ...baseCardFilter, rarity: 'LEGENDARY' }).limit(2).lean(),
+      CardModel.find({ ...baseCardFilter, rarity: 'COMMON' }).limit(20).lean(),
+      CardModel.find({ ...baseCardFilter, rarity: 'RARE' }).limit(12).lean(),
+      CardModel.find({ ...baseCardFilter, rarity: 'EPIC' }).limit(12).lean(),
+      CardModel.find({ ...baseCardFilter, rarity: 'LEGENDARY' }).limit(12).lean(),
     ]);
 
-    const pick = <T,>(arr: T[], idx: number): T | undefined =>
-      arr.length > 0 ? arr[idx % arr.length] : undefined;
+    const pickRandom = <T,>(arr: T[], count: number): T[] => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = crypto.randomInt(0, i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, count);
+    };
 
     const starterCards = [
-      pick(commons, 0),
-      pick(commons, 1),
-      pick(rares, 0),
-      pick(epics, 0),
-      pick(legendaries, 0),
-    ].filter((c): c is NonNullable<typeof c> => Boolean(c));
+      ...pickRandom(commons, 2),
+      ...pickRandom(rares, 1),
+      ...pickRandom(epics, 1),
+      ...pickRandom(legendaries, 1),
+    ];
 
     const ownedCardMap = new Map<string, typeof commons[number]>();
     for (const c of starterCards) {

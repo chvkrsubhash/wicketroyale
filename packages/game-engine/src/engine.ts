@@ -69,6 +69,8 @@ export interface CreateMatchInput {
   player1: Omit<EnginePlayerState, 'deck' | 'wonCards' | 'roundsWon'>;
   player2: Omit<EnginePlayerState, 'deck' | 'wonCards' | 'roundsWon'>;
   cardPool: CricketCardDTO[];
+  player1Deck?: CricketCardDTO[];
+  player2Deck?: CricketCardDTO[];
   startingPlayerId?: string;
   now?: number;
 }
@@ -137,8 +139,18 @@ export function createMatch(input: CreateMatchInput): EngineMatchState {
   }
 
   const shuffled = shuffleSecure(input.cardPool).slice(0, requiredCards);
-  const p1Deck = shuffled.slice(0, input.rules.deckSize);
-  const p2Deck = shuffled.slice(input.rules.deckSize, requiredCards);
+  const p1Deck =
+    input.player1Deck && input.player1Deck.length >= input.rules.deckSize
+      ? shuffleSecure(input.player1Deck).slice(0, input.rules.deckSize)
+      : shuffled.slice(0, input.rules.deckSize);
+  const p1Ids = new Set(p1Deck.map((c) => c.id));
+  const p2FallbackPool = shuffleSecure(input.cardPool.filter((c) => !p1Ids.has(c.id)));
+  const p2Deck =
+    input.player2Deck && input.player2Deck.length >= input.rules.deckSize
+      ? shuffleSecure(input.player2Deck).slice(0, input.rules.deckSize)
+      : p2FallbackPool.length >= input.rules.deckSize
+      ? p2FallbackPool.slice(0, input.rules.deckSize)
+      : shuffled.slice(input.rules.deckSize, requiredCards);
   const now = input.now ?? Date.now();
 
   // Coin toss determines first choice

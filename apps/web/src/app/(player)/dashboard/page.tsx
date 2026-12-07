@@ -13,7 +13,7 @@ import { BattleSelectionDrawer } from '@/components/lobby/BattleSelectionDrawer'
 import { PlayerProfileModal } from '@/components/lobby/PlayerProfileModal';
 import { RankEmblem } from '@/components/progression/RankEmblem';
 import { LevelUpModal } from '@/components/progression/LevelUpModal';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, apiFetchWithMeta } from '@/lib/api';
 import { useAppStore } from '@/store/useAppStore';
 
 interface DashboardData {
@@ -82,9 +82,17 @@ export default function DashboardPage() {
   });
 
   const { data: squadCards } = useQuery({
-    queryKey: ['lobby-squad-cards'],
+    queryKey: ['lobby-squad-cards', user?.id, user?.isGuest],
     enabled: Boolean(user),
-    queryFn: () => apiFetch<CricketCardDTO[]>('/cards?limit=6'),
+    queryFn: async () => {
+      if (user && !user.isGuest) {
+        const res = await apiFetchWithMeta<CricketCardDTO[]>('/collection');
+        if (res.data.length > 0) {
+          return res.data.slice(0, 6);
+        }
+      }
+      return apiFetch<CricketCardDTO[]>('/cards?limit=5');
+    },
   });
 
   if (!authChecked || !user || isLoading || error || !dash) {

@@ -27,7 +27,7 @@ export function BattleSelectionDrawer({
 
   const [tab, setTab] = useState<'MULTIPLAYER' | 'SINGLE_PLAYER' | 'PRACTICE'>('MULTIPLAYER');
   const [format, setFormat] = useState<CricketFormat>('T20I');
-  const [deckSize, setDeckSize] = useState<5 | 10 | 15>(10);
+  const [deckSize, setDeckSize] = useState<5 | 10 | 15>(5);
   const [difficulty, setDifficulty] = useState<AIDifficulty>('MEDIUM');
   const [rankedModeType, setRankedModeType] = useState<'SOLO' | 'TEAMS'>('SOLO');
   const [queuedMode, setQueuedMode] = useState<'QUICK_PLAY' | 'RANKED' | null>(null);

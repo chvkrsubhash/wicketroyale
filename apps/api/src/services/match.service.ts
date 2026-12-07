@@ -33,7 +33,7 @@ import { MatchModel, MatchRoundModel, RatingHistoryModel, RatingModel } from '..
 import { WalletModel, WalletTransactionModel } from '../models/Economy.js';
 import { UserModel } from '../models/User.js';
 import { logger } from '../config/logger.js';
-import { getEligibleCardPool } from './card.service.js';
+import { getEligibleCardPool, getPlayerOwnedCardsForMatch } from './card.service.js';
 import { AppError } from '../utils/response.js';
 
 interface ActiveMatchEntry {
@@ -143,6 +143,11 @@ class MatchService {
       : params.roleFilter === 'WICKETKEEPER'
       ? 'WICKETKEEPERS_BATTLE'
       : 'PRACTICE';
+    const player1Deck =
+      !params.isGuest && !params.isTutorial
+        ? await getPlayerOwnedCardsForMatch(params.userId, params.deckSize, params.format)
+        : undefined;
+
     const engine = createMatch({
       matchId,
       mode,
@@ -166,6 +171,7 @@ class MatchService {
         connected: true,
       },
       cardPool: pool,
+      player1Deck,
       startingPlayerId: params.isTutorial ? params.userId : undefined,
     });
 
@@ -245,6 +251,10 @@ class MatchService {
       turnTimerSeconds: params.turnTimerSeconds ?? baseRules.turnTimerSeconds,
     };
 
+    const player1Deck = !params.isGuest
+      ? await getPlayerOwnedCardsForMatch(params.userId, params.deckSize, params.format)
+      : undefined;
+
     const engine = createMatch({
       matchId,
       mode: params.mode,
@@ -268,6 +278,7 @@ class MatchService {
         connected: true,
       },
       cardPool: pool,
+      player1Deck,
     });
 
     this.activeMatches.set(matchId, {
@@ -312,6 +323,15 @@ class MatchService {
       throw new AppError(400, 'INSUFFICIENT_CARDS', 'Not enough cards for multiplayer match');
     }
 
+    const [player1Deck, player2Deck] = await Promise.all([
+      !params.player1.isGuest
+        ? getPlayerOwnedCardsForMatch(params.player1.userId, params.deckSize, params.format)
+        : Promise.resolve(undefined),
+      !params.player2.isGuest
+        ? getPlayerOwnedCardsForMatch(params.player2.userId, params.deckSize, params.format)
+        : Promise.resolve(undefined),
+    ]);
+
     const matchId = `WR-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const baseRules = DEFAULT_MATCH_RULES[params.format];
     const engine = createMatch({
@@ -336,6 +356,8 @@ class MatchService {
         connected: true,
       },
       cardPool: pool,
+      player1Deck,
+      player2Deck,
     });
 
     this.activeMatches.set(matchId, {

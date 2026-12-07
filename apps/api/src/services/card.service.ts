@@ -6,6 +6,8 @@ import type {
   PlayerRole,
 } from '@wicket-royale/shared-types';
 import { CardModel, type ICard, type ICricketPlayer } from '../models/Cricket.js';
+import { DeckModel, UserCollectionModel } from '../models/Economy.js';
+import { AppError } from '../utils/response.js';
 
 export function mapCardDocToDTO(
   card: ICard & { playerId: ICricketPlayer }
@@ -99,4 +101,75 @@ export async function getEligibleCardPool(filters: {
   return filtered.map((d) =>
     mapCardDocToDTO(d as unknown as ICard & { playerId: ICricketPlayer })
   );
+}
+
+/**
+ * Loads a registered player's own cards for a match, prioritizing their saved
+ * Deck for the requested format and topping up from their UserCollection.
+ */
+export async function getPlayerOwnedCardsForMatch(
+  userId: string,
+  deckSize: number,
+  format?: CricketFormat
+): Promise<CricketCardDTO[]> {
+  const [decks, collection] = await Promise.all([
+    DeckModel.find({ userId }).lean(),
+    UserCollectionModel.find({ userId }).lean(),
+  ]);
+
+  const ownedCardIds = new Set(collection.map((item) => item.cardId.toString()));
+  const preferredDeck =
+    (format ? decks.find((d) => d.format === format) : undefined) ?? decks[0];
+
+  const orderedIds: string[] = [];
+  const seen = new Set<string>();
+
+  if (preferredDeck) {
+    for (const cid of preferredDeck.cardIds) {
+      const idStr = cid.toString();
+      if (ownedCardIds.has(idStr) && !seen.has(idStr)) {
+        seen.add(idStr);
+        orderedIds.push(idStr);
+      }
+    }
+  }
+
+  for (const idStr of ownedCardIds) {
+    if (!seen.has(idStr)) {
+      seen.add(idStr);
+      orderedIds.push(idStr);
+    }
+  }
+
+  const cardDocs = await CardModel.find({
+    _id: { $in: orderedIds },
+    published: true,
+    archived: false,
+  })
+    .populate<{ playerId: ICricketPlayer }>('playerId')
+    .lean();
+
+  const dtoById = new Map<string, CricketCardDTO>();
+  for (const doc of cardDocs) {
+    if (doc.playerId && !doc.playerId.archived) {
+      dtoById.set(
+        doc._id.toString(),
+        mapCardDocToDTO(doc as unknown as ICard & { playerId: ICricketPlayer })
+      );
+    }
+  }
+
+  const ownedDtos = orderedIds
+    .map((id) => dtoById.get(id))
+    .filter((dto): dto is CricketCardDTO => Boolean(dto));
+
+  if (ownedDtos.length < deckSize) {
+    throw new AppError(
+      400,
+      'INSUFFICIENT_OWNED_CARDS',
+      `You own ${ownedDtos.length} card(s), but this match requires ${deckSize}. Choose a 5-Card match or open Card Packs to unlock more cards!`
+    );
+  }
+
+  return ownedDtos.slice(0, deckSize);
 }
