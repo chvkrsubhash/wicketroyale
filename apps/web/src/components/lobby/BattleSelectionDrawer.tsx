@@ -7,6 +7,7 @@ import type {
   CricketFormat,
   SanitizedMatchState,
 } from '@wicket-royale/shared-types';
+import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
 import { apiFetch } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useAppStore } from '@/store/useAppStore';
@@ -62,6 +63,34 @@ export function BattleSelectionDrawer({
   }, [queuedMode]);
 
   if (!open) return null;
+
+  if (queuedMode) {
+    return (
+      <WicketRoyaleLoader
+        message={
+          queuedMode === 'RANKED'
+            ? `Searching for Ranked Opponent... (${waitSec}s)`
+            : `Searching for Regular Opponent... (${waitSec}s)`
+        }
+        subMessage={`Matching ${format === 'T20I' ? 'T20' : format} • ${deckSize} Cards (bot joins after 10s if no live player found)`}
+        onCancel={() => {
+          getSocket().emit('matchmaking:cancel');
+          setQueuedMode(null);
+          setWaitSec(0);
+        }}
+        cancelLabel="Cancel Queue"
+      />
+    );
+  }
+
+  if (startingAI) {
+    return (
+      <WicketRoyaleLoader
+        message="Preparing Arena..."
+        subMessage={`Setting up ${format === 'T20I' ? 'T20' : format} • ${deckSize} Cards match`}
+      />
+    );
+  }
 
   function handleQueue(mode: 'QUICK_PLAY' | 'RANKED') {
     if (!user) {

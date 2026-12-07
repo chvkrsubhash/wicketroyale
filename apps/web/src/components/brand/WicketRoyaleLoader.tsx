@@ -7,12 +7,15 @@ interface LoaderProps {
   subMessage?: string;
   error?: string | null;
   onRetry?: () => void;
+  onCancel?: () => void;
+  cancelLabel?: string;
   fullScreen?: boolean;
   opening?: boolean;
 }
 
 export function WicketRoyaleLoader({
   message = 'Loading Wicket Royale…', subMessage, error, onRetry,
+  onCancel, cancelLabel = 'Cancel',
   fullScreen = true, opening = false,
 }: LoaderProps) {
   if (error && onRetry) return <ErrorCard message={error} retry onAction={onRetry} />;
@@ -40,6 +43,15 @@ export function WicketRoyaleLoader({
         )}
         <p className="font-headline font-bold text-slate-900">{message}</p>
         {subMessage && <p className="mt-1 text-sm text-slate-600">{subMessage}</p>}
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="mt-4 inline-flex items-center justify-center rounded-md bg-error-crimson px-5 py-2 text-xs font-bold text-white hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            {cancelLabel}
+          </button>
+        )}
       </div>
     </div>
   );
