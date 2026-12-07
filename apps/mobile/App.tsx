@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { apiFetch, getAccessToken, getMobileSocket, setAccessToken } from './src/api';
 import { ARENA_STATS, getClashCommentary, getRankLeague, RANK_LEAGUES } from './src/constants';
+import { CricketLoaderAnimation } from './src/CricketLoaderAnimation';
 
 interface AuthUser {
   id: string;
@@ -456,7 +457,7 @@ export default function App() {
       >
         <StatusBar style="light" />
         <View style={styles.loaderBottomCard}>
-          <ActivityIndicator size="small" color="#166534" />
+          <CricketLoaderAnimation />
           <View style={{ alignItems: 'center' }}>
             <Text style={styles.titleText}>
               {queuedMode === 'RANKED' ? 'Searching Ranked Match...' : 'Searching Regular Match...'}
