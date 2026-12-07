@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Wicket Royale",
+    "slug": "wicket-royale",
+    "version": "1.0.0",
+    "orientation": "landscape",
+    "icon": "./assets/wicket-logo.jpg",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/opening-screen.jpg",
+      "resizeMode": "cover",
+      "backgroundColor": "#0B1F3A"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.wicketroyale.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1F3A",
+        "foregroundImage": "./assets/wicket-logo.jpg"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
