@@ -447,18 +447,14 @@ export default function App() {
     );
   }
 
-  // MATCHMAKING ANIMATION OVERLAY
+  // MATCHMAKING ANIMATION OVERLAY (bat-ball-wicket animation without opening logo image)
   if (queuedMode) {
     return (
-      <ImageBackground
-        source={require('./assets/loading-screen.jpg')}
-        resizeMode="cover"
-        style={styles.loaderBg}
-      >
-        <StatusBar style="light" />
-        <View style={styles.loaderBottomCard}>
+      <SafeAreaView style={styles.stadiumBgCenter}>
+        <StatusBar style="dark" />
+        <View style={styles.cardGold}>
           <CricketLoaderAnimation />
-          <View style={{ alignItems: 'center' }}>
+          <View style={{ alignItems: 'center', marginTop: 6 }}>
             <Text style={styles.titleText}>
               {queuedMode === 'RANKED' ? 'Searching Ranked Match...' : 'Searching Regular Match...'}
             </Text>
@@ -466,12 +462,12 @@ export default function App() {
               Elapsed: {waitSec}s • T20I • 5 Cards (Bot joins at 10s)
             </Text>
           </View>
-          <TouchableOpacity style={[styles.btnRed, { marginTop: 6 }]} onPress={cancelQueue}>
+          <TouchableOpacity style={[styles.btnRed, { marginTop: 12 }]} onPress={cancelQueue}>
             <Text style={styles.btnText}>Cancel Queue</Text>
           </TouchableOpacity>
         </View>
         {renderErrorModal(errorMsg, () => setErrorMsg(null))}
-      </ImageBackground>
+      </SafeAreaView>
     );
   }
 
