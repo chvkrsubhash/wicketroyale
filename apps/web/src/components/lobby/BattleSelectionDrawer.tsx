@@ -74,7 +74,7 @@ export function BattleSelectionDrawer({
             ? `Searching for Ranked Opponent... (${waitSec}s)`
             : `Searching for Regular Opponent... (${waitSec}s)`
         }
-        subMessage={`Matching ${format === 'T20I' ? 'T20' : format} • ${deckSize} Cards (bot joins after 10s if no live player found)`}
+        subMessage={`Matching ${format === 'T20I' ? 'T20' : format} • ${deckSize} Cards • Searching for live opponent`}
         onCancel={() => {
           getSocket().emit('matchmaking:cancel');
           setQueuedMode(null);

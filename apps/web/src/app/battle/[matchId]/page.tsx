@@ -312,10 +312,10 @@ export default function BattleArenaPage() {
       )}
 
       {/* Main Battle Stage */}
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-gutter-xl py-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-2 sm:px-4 lg:px-gutter-xl py-2 lg:py-gutter-lg grid grid-cols-12 gap-2 lg:gap-gutter-lg items-start lg:items-center">
         {/* PLAYER SECTION (Left 4 cols) */}
-        <section aria-label="Your active card" className="lg:col-span-4 flex flex-col gap-gutter-md">
-          <div className="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-royal-gold flex items-center justify-between gap-gutter-sm">
+        <section aria-label="Your active card" className="col-span-4 flex flex-col gap-1.5 lg:gap-gutter-md">
+          <div className="p-1.5 lg:p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-royal-gold flex items-center justify-between gap-1 lg:gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm">
               <div className="w-9 h-9 rounded-full bg-stadium-green text-primary-text flex items-center justify-center font-headline text-label-lg">
                 {match.you.username.slice(0, 2).toUpperCase()}
@@ -345,7 +345,7 @@ export default function BattleArenaPage() {
           </div>
 
           {activeCard ? (
-            <article className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-royal-gold p-gutter-md flex flex-col gap-gutter-sm">
+            <article className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-royal-gold p-2 lg:p-gutter-md flex flex-col gap-1 lg:gap-gutter-sm">
               <div className="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
                 <span className="font-mono text-mono-sm text-royal-gold tabular-nums">
                   {activeCard.serialCode} • {activeCard.format}
@@ -355,11 +355,11 @@ export default function BattleArenaPage() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-gutter-md">
+              <div className="flex items-center gap-2 lg:gap-gutter-md">
                 <img
                   src={activeCard.artworkUrl || '/images/default-player.svg'}
                   alt={activeCard.playerName}
-                  className="w-20 h-24 rounded object-cover object-top border border-royal-gold/50 shrink-0"
+                  className="w-11 h-14 lg:w-20 lg:h-24 rounded object-cover object-top border border-royal-gold/50 shrink-0"
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-gutter-xs">
@@ -392,7 +392,7 @@ export default function BattleArenaPage() {
                       type="button"
                       disabled={isDisabled}
                       onClick={() => setSelectedStat(key)}
-                      className={`w-full flex items-center justify-between px-gutter-md py-1.5 rounded border text-left transition-colors duration-state-change ${
+                      className={`w-full flex items-center justify-between px-2 py-0.5 lg:px-gutter-md lg:py-1.5 rounded border text-left transition-colors duration-state-change text-[11px] lg:text-body-sm ${
                         isSelected
                           ? 'bg-royal-gold/20 border-royal-gold'
                           : 'bg-light-surface-container dark:bg-dark-surface-container border-transparent hover:border-royal-gold/60'
@@ -429,7 +429,7 @@ export default function BattleArenaPage() {
         </section>
 
         {/* CENTRAL BATTLE SECTION (Center 4 cols) */}
-        <section aria-label="Battle comparison center" className="lg:col-span-4 flex flex-col items-center justify-center gap-gutter-md text-center">
+        <section aria-label="Battle comparison center" className="col-span-4 flex flex-col items-center justify-center gap-2 lg:gap-gutter-md text-center">
           <div className="w-full p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-xs">
             <div className="text-left">
               <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">Round</span>
@@ -458,7 +458,7 @@ export default function BattleArenaPage() {
             </div>
           </div>
 
-          <div className="w-full p-gutter-xl rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-gutter-md">
+          <div className="w-full p-2 lg:p-gutter-xl rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-2 lg:gap-gutter-md">
             <span className="px-gutter-md py-1 rounded-sm bg-light-surface-container dark:bg-dark-surface-container font-headline text-headline-sm text-royal-gold">
               VS
             </span>
@@ -585,8 +585,8 @@ export default function BattleArenaPage() {
         </section>
 
         {/* OPPONENT SECTION (Right 4 cols) */}
-        <section aria-label="Opponent card" className="lg:col-span-4 flex flex-col gap-gutter-md">
-          <div className="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+        <section aria-label="Opponent card" className="col-span-4 flex flex-col gap-1.5 lg:gap-gutter-md">
+          <div className="p-1.5 lg:p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-1 lg:gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm">
               <div className="w-9 h-9 rounded-full bg-dark-surface-container-high text-primary-text flex items-center justify-center font-headline text-label-lg">
                 {match.opponent.username.slice(0, 2).toUpperCase()}
@@ -618,12 +618,12 @@ export default function BattleArenaPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.22 }}
-                className="rounded-md bg-dark-surface-container-low border-2 border-dark-outline-variant p-gutter-xl min-h-[388px] flex flex-col items-center justify-center text-center gap-gutter-md"
+                className="rounded-md bg-dark-surface-container-low border-2 border-dark-outline-variant p-3 lg:p-gutter-xl min-h-[210px] lg:min-h-[388px] flex flex-col items-center justify-center text-center gap-2 lg:gap-gutter-md"
               >
                 <img
                   src="/images/crest-logo.svg"
                   alt="Hidden opponent card crest"
-                  className="w-20 h-20 rounded-md object-cover border-2 border-royal-gold/60"
+                  className="w-12 h-12 lg:w-20 lg:h-20 rounded-md object-cover border-2 border-royal-gold/60"
                 />
                 <div>
                   <h3 className="font-headline text-headline-md text-royal-gold">WICKET ROYALE</h3>
@@ -642,7 +642,7 @@ export default function BattleArenaPage() {
                 animate={{ opacity: 1, rotateY: 0, scale: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.26 }}
-                className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-rarity-epic p-gutter-md flex flex-col gap-gutter-sm"
+                className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-rarity-epic p-2 lg:p-gutter-md flex flex-col gap-1 lg:gap-gutter-sm"
               >
                 <div className="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
                   <span className="font-mono text-mono-sm text-rarity-epic tabular-nums">
@@ -652,11 +652,11 @@ export default function BattleArenaPage() {
                     {revealedOppCard.rarity}
                   </span>
                 </div>
-                <div className="flex items-center gap-gutter-md">
+                <div className="flex items-center gap-2 lg:gap-gutter-md">
                   <img
                     src={revealedOppCard.artworkUrl || '/images/default-player.svg'}
                     alt={revealedOppCard.playerName}
-                    className="w-20 h-24 rounded object-cover object-top border border-rarity-epic/50 shrink-0"
+                    className="w-11 h-14 lg:w-20 lg:h-24 rounded object-cover object-top border border-rarity-epic/50 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">

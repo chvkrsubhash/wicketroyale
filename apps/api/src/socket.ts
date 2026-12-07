@@ -158,41 +158,6 @@ export function setupSocketServer(httpServer: HttpServer): SocketIOServer {
           }
         }
 
-        // Fallback to a +-50 rating bot if searching exceeds 10 seconds
-        entry.botTimer = setTimeout(async () => {
-          const queued = matchmakingQueue.get(entry.userId);
-          if (!queued) return;
-          matchmakingQueue.delete(entry.userId);
-          try {
-            const { matchId, botUsername, botRating } =
-              await matchService.startBotFallbackMatch({
-                userId: queued.userId,
-                username: queued.username,
-                rating: queued.rating,
-                isGuest: queued.isGuest,
-                mode: queued.mode,
-                format: queued.format,
-                deckSize: queued.deckSize,
-                turnTimerSeconds: 20,
-              });
-            logger.info(
-              { userId: queued.userId, matchId, botUsername, botRating },
-              'Matchmaking 10s timeout -> matched with +-50 rating bot'
-            );
-            io.to(`user:${queued.userId}`).emit('matchmaking:found', {
-              matchId,
-              isBotFallback: true,
-              botUsername,
-              botRating,
-            });
-          } catch (err) {
-            logger.error({ err, userId: queued.userId }, 'Bot fallback matchmaking failed');
-            io.to(`user:${queued.userId}`).emit('match:error', {
-              message: (err as Error).message,
-            });
-          }
-        }, 10_000);
-
         matchmakingQueue.set(user.userId, entry);
         socket.emit('matchmaking:queued', { mode, format, deckSize });
         ack?.({ ok: true });
