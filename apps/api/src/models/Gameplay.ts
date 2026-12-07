@@ -225,3 +225,37 @@ export const RatingHistoryModel = mongoose.model<IRatingHistory>(
   ratingHistorySchema
 );
 
+export interface IMatchmakingTicket extends Document {
+  userId: string;
+  username: string;
+  isGuest: boolean;
+  rating: number;
+  mode: 'QUICK_PLAY' | 'RANKED';
+  format: 'TEST' | 'ODI' | 'T20I';
+  deckSize: number;
+  status: 'SEARCHING' | 'MATCHED';
+  matchId: string | null;
+  createdAt: Date;
+}
+
+const matchmakingTicketSchema = new Schema<IMatchmakingTicket>(
+  {
+    userId: { type: String, required: true, unique: true, index: true },
+    username: { type: String, required: true },
+    isGuest: { type: Boolean, default: false },
+    rating: { type: Number, default: 0 },
+    mode: { type: String, enum: ['QUICK_PLAY', 'RANKED'], required: true },
+    format: { type: String, enum: ['TEST', 'ODI', 'T20I'], required: true },
+    deckSize: { type: Number, required: true },
+    status: { type: String, enum: ['SEARCHING', 'MATCHED'], default: 'SEARCHING', index: true },
+    matchId: { type: String, default: null },
+  },
+  { timestamps: true, collection: 'matchmaking_tickets' }
+);
+matchmakingTicketSchema.index({ createdAt: 1 }, { expireAfterSeconds: 90 });
+
+export const MatchmakingTicketModel = mongoose.model<IMatchmakingTicket>(
+  'MatchmakingTicket',
+  matchmakingTicketSchema
+);
+

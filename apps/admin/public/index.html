@@ -300,6 +300,21 @@
 
   <script>
     let currentMaintEnabled = false;
+    const ADMIN_TOKEN_KEY = 'wr.admin.token';
+    const API_BASE =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? '/api/v1'
+        : 'https://wicketroyale.vercel.app/api/v1';
+
+    function getAdminToken() {
+      try { return localStorage.getItem(ADMIN_TOKEN_KEY); } catch { return null; }
+    }
+    function setAdminToken(tok) {
+      try {
+        if (tok) localStorage.setItem(ADMIN_TOKEN_KEY, tok);
+        else localStorage.removeItem(ADMIN_TOKEN_KEY);
+      } catch {}
+    }
 
     function showError(msg) {
       document.getElementById('error-msg').textContent = msg;
@@ -316,9 +331,12 @@
     }
 
     async function api(path, opts = {}) {
-      const res = await fetch('/api/v1' + path, {
+      const tok = getAdminToken();
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (tok) headers.Authorization = 'Bearer ' + tok;
+      const res = await fetch(API_BASE + path, {
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        headers,
         ...opts,
       });
       const json = await res.json().catch(() => ({}));
@@ -339,9 +357,11 @@
         });
         if (res.user.role !== 'ADMIN' && res.user.role !== 'SUPER_ADMIN') {
           await api('/auth/logout', { method: 'POST' });
+          setAdminToken(null);
           showError('Access denied: Only ADMIN or SUPER_ADMIN accounts can access this console.');
           return;
         }
+        if (res.accessToken) setAdminToken(res.accessToken);
         showToast('Signed in as ' + res.user.username);
         await bootAdmin(res.user);
       } catch (err) {
@@ -351,6 +371,7 @@
 
     async function logout() {
       await api('/auth/logout', { method: 'POST' }).catch(() => {});
+      setAdminToken(null);
       document.getElementById('dashboard-view').classList.add('hidden');
       document.getElementById('admin-header-actions').classList.add('hidden');
       document.getElementById('login-view').classList.remove('hidden');

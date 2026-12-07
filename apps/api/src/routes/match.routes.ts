@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { startPracticeMatchSchema, statKeySchema } from '@wicket-royale/validation';
 import { requireAuth } from '../middleware/auth.js';
-import { MatchModel, MatchRoundModel, RatingModel } from '../models/Gameplay.js';
+import { MatchmakingTicketModel, MatchModel, MatchRoundModel, RatingModel } from '../models/Gameplay.js';
 import { matchService } from '../services/match.service.js';
 import { AppError, asyncHandler, ok } from '../utils/response.js';
 
@@ -55,6 +55,141 @@ matchRouter.post(
     });
 
     ok(res, result, 'Bot opponent matched', undefined, 201);
+  })
+);
+
+matchRouter.post(
+  '/matchmaking/join',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const mode = req.body?.mode === 'RANKED' ? 'RANKED' : 'QUICK_PLAY';
+    const format = (['TEST', 'ODI', 'T20I'].includes(String(req.body?.format))
+      ? String(req.body.format)
+      : 'T20I') as 'TEST' | 'ODI' | 'T20I';
+    const rawSize = Number(req.body?.deckSize ?? 5);
+    const deckSize = ([5, 10, 15, 20].includes(rawSize) ? rawSize : 5) as 5 | 10 | 15 | 20;
+
+    const userId = req.user!.userId;
+    const ratingDoc = req.user!.isGuest
+      ? null
+      : await RatingModel.findOne({ userId }).lean();
+    const rating = ratingDoc?.currentRating ?? 0;
+
+    // Atomically claim another waiting player in MongoDB (cross-device / cross-serverless)
+    const opponent = await MatchmakingTicketModel.findOneAndUpdate(
+      {
+        userId: { $ne: userId },
+        status: 'SEARCHING',
+        mode,
+        format,
+        deckSize,
+      },
+      { $set: { status: 'MATCHED' } },
+      { sort: { createdAt: 1 }, new: true }
+    );
+
+    if (opponent) {
+      try {
+        const matchId = await matchService.startMultiplayerMatch({
+          mode,
+          format,
+          deckSize,
+          turnTimerSeconds: 20,
+          player1: {
+            userId: opponent.userId,
+            username: opponent.username,
+            rating: opponent.rating,
+            isGuest: opponent.isGuest,
+          },
+          player2: {
+            userId,
+            username: req.user!.username,
+            rating,
+            isGuest: req.user!.isGuest,
+          },
+        });
+
+        await Promise.all([
+          MatchmakingTicketModel.updateOne(
+            { _id: opponent._id },
+            { $set: { status: 'MATCHED', matchId } }
+          ),
+          MatchmakingTicketModel.findOneAndUpdate(
+            { userId },
+            {
+              $set: {
+                username: req.user!.username,
+                isGuest: req.user!.isGuest,
+                rating,
+                mode,
+                format,
+                deckSize,
+                status: 'MATCHED',
+                matchId,
+              },
+            },
+            { upsert: true }
+          ),
+        ]);
+
+        ok(res, { status: 'MATCHED', matchId }, 'Opponent matched', undefined, 201);
+        return;
+      } catch (err) {
+        // Release opponent ticket back to SEARCHING if match creation failed (e.g. owned cards check)
+        await MatchmakingTicketModel.updateOne(
+          { _id: opponent._id },
+          { $set: { status: 'SEARCHING', matchId: null } }
+        );
+        throw err;
+      }
+    }
+
+    await MatchmakingTicketModel.findOneAndUpdate(
+      { userId },
+      {
+        $set: {
+          username: req.user!.username,
+          isGuest: req.user!.isGuest,
+          rating,
+          mode,
+          format,
+          deckSize,
+          status: 'SEARCHING',
+          matchId: null,
+          createdAt: new Date(),
+        },
+      },
+      { upsert: true }
+    );
+
+    ok(res, { status: 'SEARCHING', matchId: null }, 'Queued for live matchmaking');
+  })
+);
+
+matchRouter.get(
+  '/matchmaking/status',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const ticket = await MatchmakingTicketModel.findOne({ userId: req.user!.userId }).lean();
+    if (!ticket) {
+      ok(res, { status: 'NONE', matchId: null });
+      return;
+    }
+    if (ticket.status === 'MATCHED' && ticket.matchId) {
+      await MatchmakingTicketModel.deleteOne({ _id: ticket._id });
+      ok(res, { status: 'MATCHED', matchId: ticket.matchId });
+      return;
+    }
+    ok(res, { status: 'SEARCHING', matchId: null });
+  })
+);
+
+matchRouter.post(
+  '/matchmaking/cancel',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await MatchmakingTicketModel.deleteOne({ userId: req.user!.userId });
+    ok(res, { cancelled: true });
   })
 );
 

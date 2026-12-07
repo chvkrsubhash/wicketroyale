@@ -67,8 +67,23 @@ export function BattleSelectionDrawer({
   useEffect(() => {
     if (!queuedMode) return;
     let cancelled = false;
+    const statusPoll = window.setInterval(async () => {
+      try {
+        const st = await apiFetch<{ status: string; matchId: string | null }>('/matches/matchmaking/status');
+        if (!cancelled && st.status === 'MATCHED' && st.matchId) {
+          setQueuedMode(null);
+          setWaitSec(0);
+          onClose();
+          router.push(`/battle/${st.matchId}`);
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }, 2000);
+
     const botTimer = window.setTimeout(async () => {
       try {
+        await apiFetch('/matches/matchmaking/cancel', { method: 'POST' }).catch(() => {});
         const res = await apiFetch<{ matchId: string }>('/matches/matchmaking/bot-fallback', {
           method: 'POST',
           body: JSON.stringify({ mode: queuedMode, format, deckSize }),
@@ -88,6 +103,7 @@ export function BattleSelectionDrawer({
     }, 10_000);
     return () => {
       cancelled = true;
+      window.clearInterval(statusPoll);
       window.clearTimeout(botTimer);
     };
   }, [queuedMode, format, deckSize, onClose, pushToast, router]);
@@ -105,6 +121,7 @@ export function BattleSelectionDrawer({
         subMessage={`Matching ${format === 'T20I' ? 'T20' : format} • ${deckSize} Cards • Searching for live opponent`}
         onCancel={() => {
           getSocket().emit('matchmaking:cancel');
+          void apiFetch('/matches/matchmaking/cancel', { method: 'POST' }).catch(() => {});
           setQueuedMode(null);
           setWaitSec(0);
         }}
@@ -122,7 +139,7 @@ export function BattleSelectionDrawer({
     );
   }
 
-  function handleQueue(mode: 'QUICK_PLAY' | 'RANKED') {
+  async function handleQueue(mode: 'QUICK_PLAY' | 'RANKED') {
     if (!user) {
       pushToast('error', 'Please sign in first.');
       router.push('/login');
@@ -130,6 +147,7 @@ export function BattleSelectionDrawer({
     }
     if (queuedMode) {
       getSocket().emit('matchmaking:cancel');
+      void apiFetch('/matches/matchmaking/cancel', { method: 'POST' }).catch(() => {});
       setQueuedMode(null);
       setWaitSec(0);
       return;
@@ -138,16 +156,29 @@ export function BattleSelectionDrawer({
     setQueuedMode(mode);
     setWaitSec(0);
 
-    getSocket().emit(
-      'matchmaking:join',
-      { mode, format, deckSize },
-      (ack?: { ok: boolean; error?: string }) => {
-        if (ack && !ack.ok) {
-          setQueuedMode(null);
-          pushToast('error', ack.error || 'Unable to join queue');
+    try {
+      const joinRes = await apiFetch<{ status: string; matchId: string | null }>(
+        '/matches/matchmaking/join',
+        {
+          method: 'POST',
+          body: JSON.stringify({ mode, format, deckSize }),
         }
+      );
+      if (joinRes.status === 'MATCHED' && joinRes.matchId) {
+        setQueuedMode(null);
+        setWaitSec(0);
+        onClose();
+        router.push(`/battle/${joinRes.matchId}`);
+        return;
       }
-    );
+    } catch (err) {
+      setQueuedMode(null);
+      setWaitSec(0);
+      pushToast('error', (err as Error).message);
+      return;
+    }
+
+    getSocket().emit('matchmaking:join', { mode, format, deckSize });
   }
 
   async function handleStartAI(isTutorial = false) {

@@ -289,8 +289,23 @@ export default function App() {
   useEffect(() => {
     if (!queuedMode) return;
     let cancelled = false;
+    const statusPoll = window.setInterval(async () => {
+      try {
+        const st = await apiFetch<{ status: string; matchId: string | null }>('/matches/matchmaking/status');
+        if (!cancelled && st.status === 'MATCHED' && st.matchId) {
+          setQueuedMode(null);
+          setWaitSec(0);
+          const state = await apiFetch<MatchStateDTO>(`/matches/${st.matchId}/state`);
+          if (!cancelled) setMatch(state);
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }, 2000);
+
     const botTimer = window.setTimeout(async () => {
       try {
+        await apiFetch('/matches/matchmaking/cancel', { method: 'POST' }).catch(() => {});
         const res = await apiFetch<{ matchId: string }>('/matches/matchmaking/bot-fallback', {
           method: 'POST',
           body: JSON.stringify({ mode: queuedMode, format, deckSize }),
@@ -310,6 +325,7 @@ export default function App() {
     }, 10_000);
     return () => {
       cancelled = true;
+      window.clearInterval(statusPoll);
       window.clearTimeout(botTimer);
     };
   }, [queuedMode, format, deckSize]);
@@ -322,10 +338,17 @@ export default function App() {
       if (next.matchId === match.matchId) setMatch(next);
     };
     sock.on('match:state', onState);
+    const syncId = window.setInterval(() => {
+      if (match.state === 'MATCH_COMPLETED') return;
+      apiFetch<MatchStateDTO>(`/matches/${match.matchId}/state`)
+        .then((next) => setMatch(next))
+        .catch(() => {});
+    }, 2000);
     return () => {
+      window.clearInterval(syncId);
       sock.off('match:state', onState);
     };
-  }, [match?.matchId]);
+  }, [match?.matchId, match?.state]);
 
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -389,11 +412,31 @@ export default function App() {
     }
   }
 
-  function startQueue(mode: 'QUICK_PLAY' | 'RANKED') {
+  async function startQueue(mode: 'QUICK_PLAY' | 'RANKED') {
     setBattleOpen(false);
-    const sock = getMobileSocket();
     setWaitSec(0);
     setQueuedMode(mode);
+    try {
+      const joinRes = await apiFetch<{ status: string; matchId: string | null }>(
+        '/matches/matchmaking/join',
+        {
+          method: 'POST',
+          body: JSON.stringify({ mode, format, deckSize }),
+        }
+      );
+      if (joinRes.status === 'MATCHED' && joinRes.matchId) {
+        setQueuedMode(null);
+        const state = await apiFetch<MatchStateDTO>(`/matches/${joinRes.matchId}/state`);
+        setMatch(state);
+        return;
+      }
+    } catch (err) {
+      setQueuedMode(null);
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to join queue');
+      return;
+    }
+
+    const sock = getMobileSocket();
     const onFound = async ({ matchId }: { matchId: string }) => {
       sock.off('matchmaking:found', onFound);
       setQueuedMode(null);
@@ -401,12 +444,7 @@ export default function App() {
       setMatch(state);
     };
     sock.on('matchmaking:found', onFound);
-    sock.emit('matchmaking:join', { mode, format, deckSize }, (ack?: { ok: boolean; error?: string }) => {
-      if (ack && !ack.ok) {
-        setQueuedMode(null);
-        setErrorMsg(ack.error || 'Unable to join queue');
-      }
-    });
+    sock.emit('matchmaking:join', { mode, format, deckSize });
   }
 
   async function submitToss(choice: 'HEADS' | 'TAILS') {
@@ -516,6 +554,7 @@ export default function App() {
           subMessage={`Matching ${format === 'T20I' ? 'T20' : format} • ${deckSize} Cards • Searching for live opponent`}
           onCancel={() => {
             getMobileSocket().emit('matchmaking:cancel');
+            void apiFetch('/matches/matchmaking/cancel', { method: 'POST' }).catch(() => {});
             setQueuedMode(null);
           }}
         />

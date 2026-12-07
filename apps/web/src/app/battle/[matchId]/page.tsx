@@ -62,9 +62,10 @@ export default function BattleArenaPage() {
       });
   }, [matchId]);
 
-  // Initial load + Socket.IO live subscription
+  // Initial load + Socket.IO live subscription + 2s REST sync for serverless
   useEffect(() => {
     loadMatchState();
+    const syncId = window.setInterval(loadMatchState, 2000);
 
     const socket = getSocket();
     const joinMatch = () => socket.emit('match:join', matchId);
@@ -105,6 +106,7 @@ export default function BattleArenaPage() {
     socket.on('match:opponent-reconnected', onOppReconnect);
 
     return () => {
+      window.clearInterval(syncId);
       socket.off('connect', joinMatch);
       socket.off('match:state', onState);
       socket.off('match:round-result', onRoundResult);
