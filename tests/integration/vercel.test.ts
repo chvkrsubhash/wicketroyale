@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { io } from 'socket.io-client';
 import { afterAll, it, expect } from 'vitest';
-import server from '../../apps/api/src/vercel.js';
+import server from '../../apps/api/src/vercel.mjs';
 import { disconnectDatabase } from '../../apps/api/src/config/database.js';
 
 afterAll(async () => {

@@ -9,7 +9,7 @@
     "api": {
       "root": "apps/api",
       "framework": "express",
-      "entrypoint": "src/vercel.ts",
+      "entrypoint": "src/vercel.mts",
       "buildCommand": "cd ../.. && npm run build:packages && npm run build -w @wicket-royale/api"
     }
   },
