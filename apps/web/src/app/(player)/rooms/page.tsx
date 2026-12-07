@@ -42,7 +42,9 @@ export default function RoomsPage() {
   useEffect(() => {
     if (!roomId) return;
     const socket = getSocket();
-    socket.emit('room:join-channel', roomId);
+    const joinRoom = () => socket.emit('room:join-channel', roomId);
+    socket.on('connect', joinRoom);
+    if (socket.connected) joinRoom();
 
     const onUpdated = (r: RoomDTO) => setActiveRoom(r);
     const onStarted = ({ matchId }: { matchId: string }) => {
@@ -65,6 +67,7 @@ export default function RoomsPage() {
 
     return () => {
       clearInterval(poll);
+      socket.off('connect', joinRoom);
       socket.off('room:updated', onUpdated);
       socket.off('match:started', onStarted);
     };

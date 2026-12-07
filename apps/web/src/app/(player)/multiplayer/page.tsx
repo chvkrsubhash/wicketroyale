@@ -34,10 +34,12 @@ export default function MultiplayerPage() {
 
     socket.on('matchmaking:found', onFound);
     socket.on('matchmaking:cancelled', onCancelled);
+    socket.on('disconnect', onCancelled);
 
     return () => {
       socket.off('matchmaking:found', onFound);
       socket.off('matchmaking:cancelled', onCancelled);
+      socket.off('disconnect', onCancelled);
     };
   }, [router, pushToast]);
 

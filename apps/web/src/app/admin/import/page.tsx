@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AdminShell } from '@/components/layout/AdminShell';
-import { apiFetch } from '@/lib/api';
+import { API_BASE, apiFetch } from '@/lib/api';
 import { useAppStore } from '@/store/useAppStore';
 
 interface ImportResult {
@@ -22,8 +22,6 @@ export default function AdminImportPage() {
   const [mode, setMode] = useState<'UPSERT' | 'SKIP'>('UPSERT');
   const [result, setResult] = useState<ImportResult | null>(null);
 
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
-
   async function handleImport(e: React.FormEvent) {
     e.preventDefault();
     try {
@@ -42,13 +40,13 @@ export default function AdminImportPage() {
     <AdminShell title="Bulk CSV Import">
       <div className="flex flex-wrap gap-gutter-md">
         <a
-          href={`${apiBase}/admin/import/template`}
+          href={`${API_BASE}/admin/import/template`}
           className="px-gutter-lg py-gutter-sm rounded bg-dark-surface-container-high border border-royal-gold text-label-md font-semibold"
         >
           Download CSV Template
         </a>
         <a
-          href={`${apiBase}/admin/players/export`}
+          href={`${API_BASE}/admin/players/export`}
           className="px-gutter-lg py-gutter-sm rounded bg-dark-surface-container-high border border-dark-outline-variant text-label-md font-semibold"
         >
           Export Players CSV

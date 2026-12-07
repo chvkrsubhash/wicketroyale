@@ -63,7 +63,9 @@ export default function BattleArenaPage() {
     loadMatchState();
 
     const socket = getSocket();
-    socket.emit('match:join', matchId);
+    const joinMatch = () => socket.emit('match:join', matchId);
+    socket.on('connect', joinMatch);
+    if (socket.connected) joinMatch();
 
     const onState = (next: SanitizedMatchState) => {
       setMatch(next);
@@ -99,6 +101,7 @@ export default function BattleArenaPage() {
     socket.on('match:opponent-reconnected', onOppReconnect);
 
     return () => {
+      socket.off('connect', joinMatch);
       socket.off('match:state', onState);
       socket.off('match:round-result', onRoundResult);
       socket.off('match:opponent-disconnected', onOppDisconnect);

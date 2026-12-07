@@ -29,6 +29,13 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().default('noreply@wicketroyale.local'),
   LOG_LEVEL: z.string().default('info'),
+}).superRefine((config, ctx) => {
+  if (config.NODE_ENV !== 'production') return;
+  for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'SESSION_SECRET'] as const) {
+    if (config[key].startsWith('dev-only-') || config[key].startsWith('replace-with-')) {
+      ctx.addIssue({ code: 'custom', path: [key], message: 'Set a private production secret' });
+    }
+  }
 });
 
 const parsed = envSchema.safeParse(process.env);

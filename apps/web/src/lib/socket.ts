@@ -1,7 +1,8 @@
 import { io, type Socket } from 'socket.io-client';
 
 const SOCKET_URL =
-  process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
+  process.env.NEXT_PUBLIC_SOCKET_URL ||
+  (process.env.NODE_ENV === 'production' ? undefined : 'http://localhost:4000');
 
 let socketInstance: Socket | null = null;
 
@@ -10,7 +11,7 @@ export function getSocket(): Socket {
     socketInstance = io(SOCKET_URL, {
       withCredentials: true,
       autoConnect: true,
-      transports: ['websocket', 'polling'],
+      transports: process.env.NODE_ENV === 'production' ? ['websocket'] : ['websocket', 'polling'],
     });
   }
   return socketInstance;
