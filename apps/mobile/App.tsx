@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  ImageBackground,
   Modal,
   SafeAreaView,
   ScrollView,
@@ -307,13 +308,17 @@ export default function App() {
 
   if (booting) {
     return (
-      <SafeAreaView style={styles.stadiumBgCenter}>
-        <StatusBar style="dark" />
-        <View style={styles.cardGold}>
-          <ActivityIndicator size="large" color="#B8860B" />
-          <Text style={styles.titleText}>Loading Wicket Royale...</Text>
+      <ImageBackground
+        source={require('./assets/loading-screen.jpg')}
+        resizeMode="cover"
+        style={styles.loaderBg}
+      >
+        <StatusBar style="light" />
+        <View style={styles.loaderBottomCard}>
+          <ActivityIndicator size="small" color="#B8860B" />
+          <Text style={styles.boldDark}>Loading Wicket Royale...</Text>
         </View>
-      </SafeAreaView>
+      </ImageBackground>
     );
   }
 
@@ -384,22 +389,28 @@ export default function App() {
   // MATCHMAKING ANIMATION OVERLAY
   if (queuedMode) {
     return (
-      <SafeAreaView style={styles.stadiumBgCenter}>
-        <StatusBar style="dark" />
-        <View style={styles.cardGold}>
-          <ActivityIndicator size="large" color="#166534" />
-          <Text style={[styles.titleText, { marginTop: 12 }]}>
-            {queuedMode === 'RANKED' ? 'Searching Ranked Match...' : 'Searching Regular Match...'}
-          </Text>
-          <Text style={styles.subText}>
-            Elapsed: {waitSec}s • T20I • 5 Cards (Bot joins at 10s if no live opponent)
-          </Text>
-          <TouchableOpacity style={[styles.btnRed, { marginTop: 14 }]} onPress={cancelQueue}>
+      <ImageBackground
+        source={require('./assets/loading-screen.jpg')}
+        resizeMode="cover"
+        style={styles.loaderBg}
+      >
+        <StatusBar style="light" />
+        <View style={styles.loaderBottomCard}>
+          <ActivityIndicator size="small" color="#166534" />
+          <View style={{ alignItems: 'center' }}>
+            <Text style={styles.titleText}>
+              {queuedMode === 'RANKED' ? 'Searching Ranked Match...' : 'Searching Regular Match...'}
+            </Text>
+            <Text style={styles.subText}>
+              Elapsed: {waitSec}s • T20I • 5 Cards (Bot joins at 10s)
+            </Text>
+          </View>
+          <TouchableOpacity style={[styles.btnRed, { marginTop: 6 }]} onPress={cancelQueue}>
             <Text style={styles.btnText}>Cancel Queue</Text>
           </TouchableOpacity>
         </View>
         {renderErrorModal(errorMsg, () => setErrorMsg(null))}
-      </SafeAreaView>
+      </ImageBackground>
     );
   }
 
@@ -721,6 +732,8 @@ function renderErrorModal(msg: string | null, onClose: () => void) {
 
 const styles = StyleSheet.create({
   stadiumBg: { flex: 1, backgroundColor: '#22C55E' },
+  loaderBg: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', padding: 18 },
+  loaderBottomCard: { backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 8, borderWidth: 2, borderColor: '#B8860B', paddingHorizontal: 18, paddingVertical: 10, alignItems: 'center', gap: 6 },
   stadiumBgCenter: { flex: 1, backgroundColor: '#22C55E', justifyContent: 'center', alignItems: 'center', padding: 16 },
   lobbyContainer: { flex: 1, padding: 14, justifyContent: 'space-between' },
   authScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
