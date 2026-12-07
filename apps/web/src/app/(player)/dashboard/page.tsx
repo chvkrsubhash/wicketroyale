@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CricketCardDTO } from '@wicket-royale/shared-types';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
-import { AnimatedLogo } from '@/components/brand/AnimatedLogo';
 import { CricketCard } from '@/components/cards/CricketCard';
 import { BattleSelectionDrawer } from '@/components/lobby/BattleSelectionDrawer';
 import { PlayerProfileModal } from '@/components/lobby/PlayerProfileModal';
@@ -104,9 +103,9 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-light-surface text-primary-text p-gutter-md lg:p-gutter-lg flex flex-col">
-      {/* Clash-Style Main Lobby HUD Stage (Full-Screen, No Sidebar/Topbar Clutter) */}
-      <section className="relative flex-1 rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg overflow-hidden">
+    <main className="min-h-screen bg-light-surface p-gutter-md lg:p-gutter-lg flex flex-col">
+      {/* Clash-Style Main Lobby HUD Stage */}
+      <section className="relative flex-1 max-w-7xl w-full mx-auto rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg overflow-hidden">
         {/* Subtle Stadium Pitch Markings Backdrop */}
         <div
           aria-hidden="true"
@@ -165,9 +164,9 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          {/* Top-Right Cluster: Resource Counters (Coins & Rating) + Shop + Settings */}
+          {/* Top-Right Cluster: Resource Counters (Coins & Rating) + Shop Button */}
           <div className="flex flex-col items-end gap-gutter-sm">
-            <div className="flex items-center gap-gutter-sm flex-wrap justify-end">
+            <div className="flex items-center gap-gutter-sm">
               <div className="flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-md bg-light-surface border border-light-outline-variant">
                 <span className="material-symbols-outlined text-royal-gold text-body-lg">
                   monetization_on
@@ -186,37 +185,15 @@ export default function DashboardPage() {
                 </span>
                 <span className="text-label-sm text-secondary-text">Rating</span>
               </div>
-              <Link
-                href="/settings"
-                title="Settings"
-                aria-label="Settings"
-                className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-md bg-light-surface border border-light-outline-variant hover:border-royal-gold"
-              >
-                <AnimatedLogo size="sm" />
-                <span className="material-symbols-outlined text-body-lg text-primary-text">
-                  settings
-                </span>
-              </Link>
             </div>
 
-            <div className="flex items-center gap-gutter-sm">
-              <Link
-                href="/leaderboard"
-                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-light-surface border border-light-outline-variant hover:border-royal-gold font-label font-semibold text-label-md"
-              >
-                <span className="material-symbols-outlined text-royal-gold text-body-lg">
-                  leaderboard
-                </span>
-                <span>Leaderboard</span>
-              </Link>
-              <Link
-                href="/packs"
-                className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-md bg-royal-gold font-label font-semibold text-label-lg hover:opacity-90"
-              >
-                <span className="material-symbols-outlined text-body-lg">shopping_cart</span>
-                <span>Shop &amp; Packs</span>
-              </Link>
-            </div>
+            <Link
+              href="/packs"
+              className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-md bg-royal-gold font-label font-semibold text-label-lg hover:opacity-90"
+            >
+              <span className="material-symbols-outlined text-body-lg">shopping_cart</span>
+              <span>Shop &amp; Packs</span>
+            </Link>
           </div>
         </div>
 
@@ -350,6 +327,6 @@ export default function DashboardPage() {
         dash={dash}
         squadCards={squadCards ?? []}
       />
-    </div>
+    </main>
   );
 }

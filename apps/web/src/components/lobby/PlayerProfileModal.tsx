@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { CricketCardDTO } from '@wicket-royale/shared-types';
 import { apiFetch, apiFetchWithMeta } from '@/lib/api';
+import { useAppStore } from '@/store/useAppStore';
 
 interface ProfileDashboardData {
   username: string;
@@ -34,6 +36,8 @@ export function PlayerProfileModal({
   dash: ProfileDashboardData;
   squadCards: CricketCardDTO[];
 }) {
+  const router = useRouter();
+  const setUser = useAppStore((s) => s.setUser);
   const [activeTab, setActiveTab] = useState<
     'PROFILE' | 'STATS' | 'TEAMS' | 'SOCIAL' | 'INBOX' | 'SETTINGS'
   >('PROFILE');
@@ -42,6 +46,23 @@ export function PlayerProfileModal({
     queryKey: ['profile-collection'],
     enabled: open,
     queryFn: () => apiFetchWithMeta<CricketCardDTO[]>('/collection'),
+  });
+
+  const { data: achievementsRes } = useQuery({
+    queryKey: ['profile-achievements'],
+    enabled: open && (activeTab === 'STATS' || activeTab === 'PROFILE'),
+    queryFn: () =>
+      apiFetch<
+        {
+          _id: string;
+          title: string;
+          description: string;
+          rewardCoins: number;
+          targetCount: number;
+          progress: number;
+          completed: boolean;
+        }[]
+      >('/achievements'),
   });
 
   const { data: friendsRes } = useQuery({
@@ -58,15 +79,6 @@ export function PlayerProfileModal({
       apiFetch<{ _id: string; title: string; body: string; createdAt: string }[]>(
         '/notifications'
       ),
-  });
-
-  const { data: achievementsRes } = useQuery({
-    queryKey: ['profile-achievements'],
-    enabled: open,
-    queryFn: () =>
-      apiFetch<
-        { _id: string; title: string; description: string; rewardCoins: number; targetCount: number; progress: number; completed: boolean }[]
-      >('/achievements'),
   });
 
   if (!open) return null;
@@ -308,7 +320,7 @@ export function PlayerProfileModal({
           {activeTab === 'STATS' && (
             <div className="space-y-gutter-lg">
               <div>
-                <h3 className="font-headline text-headline-sm mb-gutter-sm">Career Match Stats</h3>
+                <h3 className="font-headline text-headline-sm mb-gutter-sm">Career Statistics</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
                   {[
                     ['Total Matches', dash.totalMatches],
@@ -334,9 +346,9 @@ export function PlayerProfileModal({
                   {achievementsRes?.map((a) => (
                     <div
                       key={a._id}
-                      className={`p-gutter-sm rounded border flex items-center justify-between gap-gutter-sm ${
+                      className={`p-gutter-md rounded border flex items-center justify-between gap-gutter-sm ${
                         a.completed
-                          ? 'border-success bg-stadium-green/10'
+                          ? 'border-success bg-light-surface'
                           : 'border-light-outline-variant bg-light-surface-container-low'
                       }`}
                     >
@@ -344,9 +356,12 @@ export function PlayerProfileModal({
                         <p className="font-headline text-label-lg">{a.title}</p>
                         <p className="text-body-sm text-secondary-text">{a.description}</p>
                       </div>
-                      <span className="font-mono text-mono-sm text-royal-gold shrink-0">
-                        {a.progress}/{a.targetCount}
-                      </span>
+                      <div className="text-right font-mono text-body-sm shrink-0">
+                        <span className="block text-royal-gold font-bold">+{a.rewardCoins}</span>
+                        <span>
+                          {a.progress}/{a.targetCount}
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -409,15 +424,30 @@ export function PlayerProfileModal({
           {activeTab === 'SETTINGS' && (
             <div className="space-y-gutter-md">
               <p className="text-body-md">
-                Update your password, review session security, or manage account preferences.
+                Update your password, review session security, or sign out of your account.
               </p>
-              <Link
-                href="/settings"
-                onClick={onClose}
-                className="inline-block px-gutter-lg py-gutter-sm rounded bg-royal-gold font-label font-semibold"
-              >
-                Open Full Settings →
-              </Link>
+              <div className="flex flex-wrap gap-gutter-md">
+                <Link
+                  href="/settings"
+                  onClick={onClose}
+                  className="inline-block px-gutter-lg py-gutter-sm rounded bg-royal-gold font-label font-semibold"
+                >
+                  Open Full Settings →
+                </Link>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
+                    setUser(null);
+                    onClose();
+                    router.push('/login');
+                  }}
+                  className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-error-crimson font-label font-semibold"
+                >
+                  <span className="material-symbols-outlined text-body-md">logout</span>
+                  <span>Logout</span>
+                </button>
+              </div>
             </div>
           )}
         </div>
