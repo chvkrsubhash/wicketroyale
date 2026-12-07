@@ -1,0 +1,577 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Player Dashboard — Wicket Royale</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#0B1220',
+        'surface-navy': '#151E2E',
+        'royal-gold': '#D4AF37',
+        'stadium-green': '#14532D',
+        'success': '#22C55E',
+        'error-crimson': '#DC2626',
+        'primary-text': '#F8FAFC',
+        'secondary-text': '#94A3B8',
+        'border-slate': '#293548',
+        'rarity-common': '#94A3B8',
+        'rarity-rare': '#3B82F6',
+        'rarity-epic': '#A855F7',
+        'rarity-legendary': '#D4AF37',
+        'rarity-mythic': '#DC2626',
+        'light-primary': '#735C00',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D4AF37',
+        'light-on-primary-container': '#554300',
+        'light-secondary': '#2E6A41',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B1F2BE',
+        'light-on-secondary-container': '#347047',
+        'light-tertiary': '#415BA4',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#97B0FF',
+        'light-on-tertiary-container': '#254188',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#151B2A',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#D3DAEE',
+        'light-surface-bright': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3FF',
+        'light-surface-container': '#E9EDFF',
+        'light-surface-container-high': '#E2E8FC',
+        'light-surface-container-highest': '#DCE2F6',
+        'light-on-surface': '#151B2A',
+        'light-surface-variant': '#EDE1CA',
+        'light-on-surface-variant': '#4D4635',
+        'light-outline': '#7F7663',
+        'light-outline-variant': '#D0C5AF',
+        'light-inverse-surface': '#2A3040',
+        'light-inverse-on-surface': '#EDF0FF',
+        'light-inverse-primary': '#E9C349',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#F2CA50',
+        'dark-on-primary': '#3C2F00',
+        'dark-primary-container': '#D4AF37',
+        'dark-on-primary-container': '#554300',
+        'dark-secondary': '#96D5A3',
+        'dark-on-secondary': '#00391A',
+        'dark-secondary-container': '#15542E',
+        'dark-on-secondary-container': '#88C796',
+        'dark-tertiary': '#BFCDFF',
+        'dark-on-tertiary': '#082B72',
+        'dark-tertiary-container': '#97B0FF',
+        'dark-on-tertiary-container': '#254188',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B1220',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#0B1220',
+        'dark-surface-dim': '#070E1C',
+        'dark-surface-bright': '#323949',
+        'dark-surface-container-lowest': '#070E1C',
+        'dark-surface-container-low': '#151E2E',
+        'dark-surface-container': '#19202E',
+        'dark-surface-container-high': '#232A39',
+        'dark-surface-container-highest': '#2E3544',
+        'dark-on-surface': '#F8FAFC',
+        'dark-surface-variant': '#293548',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#293548',
+        'dark-inverse-surface': '#DCE2F6',
+        'dark-inverse-on-surface': '#2A3040',
+        'dark-inverse-primary': '#735C00',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Reddit Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+        'card-flip': '260ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'card-flip': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&amp;family=Commissioner:wght@400;500;600;700&amp;family=Reddit+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Authenticated Player Left Sidebar (AppShell) -->
+    <aside class="hidden lg:flex lg:w-60 shrink-0 flex-col justify-between min-h-[1024px] border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="h-16 px-gutter-lg flex items-center gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCkoUOC3fBLiGXNv6pvTu--yT7TXxQlf_X4FhSXSm-KFLWIsXXINY9aNs74o_8DGg1RI3lLPqgoQ7g3y3DWLS8Z8oWpC1P7qag_ZNVVy7AxKmm1qLSZp3kzW8SBwkKOltxnarjFmmIxlle9G9tljtnfynZJVCDaRbvZnt9GI6ImzooG_exRAQcvOfb4YLNkcyhMsBRhtgez4gebQTogT6D38CaWUktC0mq0F0yPTP6LOxDiIM3B2dq3CMyPJ1s" alt="Wicket Royale logo" class="w-8 h-8 rounded object-cover border border-royal-gold">
+          <span class="font-headline text-headline-sm tracking-tight" data-design-text-token="headline-sm">WICKET ROYALE</span>
+        </div>
+
+        <nav aria-label="Player navigation" class="p-gutter-md space-y-1">
+          <a href="#dashboard" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-royal-gold text-light-on-primary dark:text-midnight-navy font-label font-semibold">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">dashboard</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="#play" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">swords</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Play</span>
+          </a>
+          <a href="#multiplayer" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">public</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Multiplayer</span>
+          </a>
+          <a href="#rooms" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">meeting_room</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Private Rooms</span>
+          </a>
+          <a href="#collection" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">style</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Collection</span>
+          </a>
+          <a href="#deck-builder" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">layers</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Deck Builder</span>
+          </a>
+          <a href="#packs" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">redeem</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Card Packs</span>
+          </a>
+          <a href="#tournaments" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">emoji_events</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Tournaments</span>
+          </a>
+          <a href="#leaderboard" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">leaderboard</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Leaderboard</span>
+          </a>
+          <a href="#history" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">history</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Match History</span>
+          </a>
+          <a href="#friends" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">group</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Friends</span>
+          </a>
+          <a href="#achievements" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">workspace_premium</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Achievements</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">settings</span>
+            <span class="text-label-lg" data-design-text-token="label-lg">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="p-gutter-md rounded bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
+          <div>
+            <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">SEASON 4 TIER</p>
+            <p class="font-headline text-headline-sm text-royal-gold" data-design-text-token="headline-sm">Elite III</p>
+          </div>
+          <span class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">1,842</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Navigation Bar -->
+      <header class="h-16 px-gutter-xl border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-xs text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span>Wicket Royale</span>
+            <span aria-hidden="true">/</span>
+            <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Dashboard</span>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="hidden md:flex items-center relative w-64">
+            <span class="material-symbols-outlined absolute left-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-body-lg pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search cards, players..." class="w-full pl-9 pr-gutter-md py-1.5 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:border-royal-gold focus:ring-1 focus:ring-royal-gold">
+          </div>
+
+          <div class="flex items-center gap-gutter-sm px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="text-label-sm text-royal-gold" data-design-text-token="label-sm">LVL 24</span>
+            <span class="text-light-outline-variant dark:text-dark-outline-variant">|</span>
+            <span class="material-symbols-outlined text-royal-gold text-body-md" aria-hidden="true">monetization_on</span>
+            <span class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">12,450</span>
+          </div>
+
+          <button id="theme-toggle" type="button" aria-label="Toggle theme" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-royal-gold transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">light_mode</span>
+          </button>
+
+          <button type="button" aria-label="Notifications (3 unread)" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-royal-gold transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-error-crimson text-primary-text text-label-sm flex items-center justify-center font-mono tabular-nums">3</span>
+          </button>
+
+          <div class="flex items-center gap-gutter-sm pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="relative w-8 h-8 rounded-full bg-stadium-green text-primary-text flex items-center justify-center font-headline text-label-lg">
+              RK
+              <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-success border-2 border-dark-surface-container-low" aria-label="Online"></span>
+            </div>
+            <span class="hidden sm:inline text-label-lg font-medium" data-design-text-token="label-lg">Rohan_K</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dashboard Main Stage -->
+      <main class="flex-1 p-gutter-xl max-w-7xl w-full mx-auto flex flex-col gap-gutter-xl pb-24 lg:pb-gutter-xl">
+
+        <!-- Welcome + Continue Active Match Banner -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <div class="lg:col-span-7 p-gutter-xl rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-lg">
+            <div>
+              <p class="text-label-md text-royal-gold uppercase" data-design-text-token="label-md">Welcome back, Rohan_K</p>
+              <h1 class="font-headline text-headline-lg mt-1" data-design-text-token="headline-lg">Ready for the next over?</h1>
+              <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1" data-design-text-token="body-md">
+                You are 58 rating points away from Champion tier. Daily login reward Day 5 is ready to claim.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <button type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary dark:bg-royal-gold text-light-on-primary dark:text-midnight-navy font-label font-semibold">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">bolt</span>
+                <span data-design-text-token="label-lg">Quick Play</span>
+              </button>
+              <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label font-semibold">
+                <span data-design-text-token="label-lg">Play vs Computer</span>
+              </button>
+              <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label font-semibold">
+                <span data-design-text-token="label-lg">Create Private Room</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Continue Active Match Widget -->
+          <div class="lg:col-span-5 p-gutter-xl rounded-md bg-stadium-green/25 border border-success/60 flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <span class="inline-flex items-center gap-gutter-xs text-label-sm text-success uppercase" data-design-text-token="label-sm">
+                  <span class="w-2 h-2 rounded-full bg-success"></span> Active Match in Progress
+                </span>
+                <h2 class="font-headline text-headline-md mt-1" data-design-text-token="headline-md">vs. AussiePace99 (Ranked)</h2>
+              </div>
+              <span class="font-mono text-mono-md text-royal-gold tabular-nums" data-design-text-token="mono-md">Round 9/15</span>
+            </div>
+            <div class="flex items-center justify-between text-body-sm font-mono tabular-nums bg-light-surface/60 dark:bg-dark-surface/60 p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant">
+              <span>Your Cards: <strong class="text-success">17</strong></span>
+              <span>Prize Pile: <strong class="text-royal-gold">2</strong></span>
+              <span>Opponent: <strong>11</strong></span>
+            </div>
+            <button type="button" class="w-full py-gutter-sm rounded bg-success text-midnight-navy font-label font-semibold hover:opacity-90 transition-opacity duration-state-change" data-design-text-token="label-lg">
+              Rejoin Battle Arena →
+            </button>
+          </div>
+        </section>
+
+        <!-- Player KPI Row -->
+        <section class="grid grid-cols-2 md:grid-cols-4 gap-gutter-lg">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+            <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Ranked Rating</span>
+            <div class="flex items-baseline justify-between">
+              <span class="font-mono text-mono-lg tabular-nums" data-design-text-token="mono-lg">1,842</span>
+              <span class="text-label-sm text-success tabular-nums">+24</span>
+            </div>
+            <span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Elite III • Top 8%</span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+            <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Matches &amp; Win %</span>
+            <div class="flex items-baseline justify-between">
+              <span class="font-mono text-mono-lg tabular-nums" data-design-text-token="mono-lg">64.2%</span>
+              <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">148 Played</span>
+            </div>
+            <span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">95W – 53L</span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+            <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Current Streak</span>
+            <div class="flex items-baseline justify-between">
+              <span class="font-mono text-mono-lg tabular-nums text-royal-gold" data-design-text-token="mono-lg">5 Wins</span>
+              <span class="material-symbols-outlined text-royal-gold text-body-lg" aria-hidden="true">local_fire_department</span>
+            </div>
+            <span class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Best: 11 consecutive</span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+            <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Collection Progress</span>
+            <div class="flex items-baseline justify-between">
+              <span class="font-mono text-mono-lg tabular-nums" data-design-text-token="mono-lg">184 / 360</span>
+              <span class="text-label-sm text-royal-gold tabular-nums">51%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden mt-1">
+              <div class="h-full bg-royal-gold w-1/2"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Main Grid: Recent Matches, Challenges, Friends, Tournaments -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+          <!-- Left 8 cols: Recent Match History + Featured Cards -->
+          <div class="lg:col-span-8 flex flex-col gap-gutter-xl">
+            <div class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+              <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+                <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Recent Match History</h2>
+                <a href="#history" class="text-label-md text-light-primary dark:text-royal-gold hover:underline">View All</a>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <th class="px-gutter-lg py-gutter-sm">Opponent</th>
+                      <th class="px-gutter-lg py-gutter-sm">Mode</th>
+                      <th class="px-gutter-lg py-gutter-sm">Result</th>
+                      <th class="px-gutter-lg py-gutter-sm text-right">Score</th>
+                      <th class="px-gutter-lg py-gutter-sm text-right">Rating</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant text-body-md">
+                    <tr>
+                      <td class="px-gutter-lg py-gutter-md font-medium">LordsTactician</td>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Ranked • ODI</td>
+                      <td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-0.5 rounded-sm bg-stadium-green text-primary-text text-label-sm">Victory</span></td>
+                      <td class="px-gutter-lg py-gutter-md text-right font-mono tabular-nums">18–12</td>
+                      <td class="px-gutter-lg py-gutter-md text-right font-mono tabular-nums text-success">+18</td>
+                    </tr>
+                    <tr>
+                      <td class="px-gutter-lg py-gutter-md font-medium">SpinWizard_PK</td>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Quick Play • T20</td>
+                      <td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-0.5 rounded-sm bg-stadium-green text-primary-text text-label-sm">Victory</span></td>
+                      <td class="px-gutter-lg py-gutter-md text-right font-mono tabular-nums">10–0</td>
+                      <td class="px-gutter-lg py-gutter-md text-right font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">—</td>
+                    </tr>
+                    <tr>
+                      <td class="px-gutter-lg py-gutter-md font-medium">CapeTownKeeper</td>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Ranked • Test</td>
+                      <td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-0.5 rounded-sm bg-error-crimson/20 border border-error-crimson text-light-error dark:text-dark-error text-label-sm">Defeat</span></td>
+                      <td class="px-gutter-lg py-gutter-md text-right font-mono tabular-nums">11–19</td>
+                      <td class="px-gutter-lg py-gutter-md text-right font-mono tabular-nums text-light-error dark:text-dark-error">-14</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Featured Cricket Cards -->
+            <div>
+              <div class="flex items-center justify-between mb-gutter-md">
+                <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Featured Squad Cards</h2>
+                <a href="#collection" class="text-label-md text-light-primary dark:text-royal-gold hover:underline">Open Collection</a>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <article class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-royal-gold p-gutter-md flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono text-mono-sm text-royal-gold">#WR-018</span>
+                    <span class="text-label-sm text-royal-gold uppercase">Legendary</span>
+                  </div>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDVoZEVrh_9syYG4PvHa4xuJRh65R9VHMTxpnHQavz_O_VzPU94vyULrXmh_48wc090XgmQTaLOtp3j8orBTssNi0XxF2vWmpXVhsFwKGMwwWFjL6Wcc7gTQuzdVh_t7-cuCSK6A24zXVpmwJ5yPuR_oDsLyt1hSX-r5Ekl2QnkoqBfYamWKtBgkaaDXmn_HOkGJbpVJoG5KDktKoEJteIOLOWGFBhqoADnEshlM0qdnfViJN3chHTPAD0XUg" alt="Arjun Verma" class="w-full h-32 object-cover object-top rounded">
+                  <div class="flex items-baseline justify-between">
+                    <h3 class="font-headline text-headline-sm">Arjun Verma</h3>
+                    <span class="font-mono text-mono-md text-royal-gold tabular-nums">94</span>
+                  </div>
+                  <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">IND • Batsman • T20</p>
+                </article>
+
+                <article class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-rarity-epic p-gutter-md flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">#WR-108</span>
+                    <span class="px-1.5 py-0.5 rounded-sm bg-rarity-epic/20 border border-rarity-epic text-label-sm uppercase">Epic</span>
+                  </div>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSGktQOdGny9VTERHImpPq1MRNxhCatDigUnYC2aQr2jIx6odWrD3Iu4x7UhCfLhKVGuF5O9HmYOsMagZQ9jVDFHykQglhQ0LSOnfIKf6PshhefUengjGwd-Ewz0YnE7oB0EPi-0AuC6dTlG_HgcgvpJR8s4m2NpNdO0l8vQaIU1OpAyfg0x-IGN1NV4TLBY0fKDad_EsoB_Nt4VDUAjmPWfP-uKgpdhVjBdWFf-h-ObwpfMqE8W2i-PTr5zam" alt="Liam Hartley" class="w-full h-32 object-cover object-top rounded">
+                  <div class="flex items-baseline justify-between">
+                    <h3 class="font-headline text-headline-sm">Liam Hartley</h3>
+                    <span class="font-mono text-mono-md text-royal-gold tabular-nums">89</span>
+                  </div>
+                  <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">AUS • Bowler • Test</p>
+                </article>
+
+                <article class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-rarity-rare p-gutter-md flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono text-mono-sm text-rarity-rare">#WR-214</span>
+                    <span class="text-label-sm text-rarity-rare uppercase">Rare</span>
+                  </div>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrD4sz92oHp6PCumkM36Dg-biRwofp6E0BSfn6bVInerdB1rEypxESTacRiUe4cS-DONPeWgMLxFauLbm4_kIi-y86keaGxgpKJ2skHXK2kvLDqq7mdTRSz_I-ipJGxPfO0r74k5C1OkZC9F2N-ETT9Wufr-ySaVSQu6flQMHiexMZV05VN4U6kbGtr-Pi-7DNSprM1gu4GsYnrdt5LrntiVsbYYp-RWzAfRdojDwvcEhJ3XZXKjnZUJpB1PQuUNVA" alt="Tariq Mahmood" class="w-full h-32 object-cover object-top rounded">
+                  <div class="flex items-baseline justify-between">
+                    <h3 class="font-headline text-headline-sm">Tariq Mahmood</h3>
+                    <span class="font-mono text-mono-md text-royal-gold tabular-nums">84</span>
+                  </div>
+                  <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">PAK • Bowler • T20</p>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 4 cols: Daily Challenges, Rewards, Online Friends, Tournaments -->
+          <div class="lg:col-span-4 flex flex-col gap-gutter-lg">
+            <!-- Daily Challenges -->
+            <div class="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Daily Challenges</h2>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">09h 14m left</span>
+              </div>
+              <div class="space-y-gutter-md">
+                <div>
+                  <div class="flex justify-between text-body-sm mb-1">
+                    <span>Win 3 T20 Rounds via Strike Rate</span>
+                    <span class="font-mono tabular-nums text-success">3/3</span>
+                  </div>
+                  <button type="button" class="w-full py-1.5 rounded bg-light-primary dark:bg-royal-gold text-light-on-primary dark:text-midnight-navy text-label-md font-semibold">Claim +250 Coins</button>
+                </div>
+                <div>
+                  <div class="flex justify-between text-body-sm mb-1">
+                    <span>Win 2 Ranked Matches</span>
+                    <span class="font-mono tabular-nums">1/2</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+                    <div class="h-full bg-royal-gold w-1/2"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Online Friends -->
+            <div class="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Online Friends (3)</h2>
+                <a href="#friends" class="text-label-md text-light-primary dark:text-royal-gold hover:underline">Manage</a>
+              </div>
+              <ul class="space-y-gutter-sm">
+                <li class="flex items-center justify-between gap-gutter-sm py-1">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-2 h-2 rounded-full bg-success"></span>
+                    <span class="text-body-md font-medium">Aarav_Sixes</span>
+                  </div>
+                  <button type="button" class="px-gutter-sm py-1 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-label-sm hover:border-royal-gold">Invite</button>
+                </li>
+                <li class="flex items-center justify-between gap-gutter-sm py-1">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-2 h-2 rounded-full bg-success"></span>
+                    <span class="text-body-md font-medium">KiwiSeamer</span>
+                  </div>
+                  <button type="button" class="px-gutter-sm py-1 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-label-sm hover:border-royal-gold">Invite</button>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Upcoming Tournament -->
+            <div class="p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm">
+              <span class="text-label-sm text-royal-gold uppercase">Upcoming Tournament</span>
+              <h3 class="font-headline text-headline-sm">Weekend T20 Knockout</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">64-player single elimination • Starts Sat 18:00 UTC</p>
+              <button type="button" class="mt-gutter-xs w-full py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-royal-gold text-label-lg font-semibold hover:bg-royal-gold hover:text-midnight-navy transition-colors duration-state-change">
+                Register Squad
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low grid grid-cols-5">
+      <a href="#dashboard" class="flex flex-col items-center justify-center gap-0.5 text-royal-gold">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">dashboard</span>
+        <span class="text-label-sm">Home</span>
+      </a>
+      <a href="#play" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">swords</span>
+        <span class="text-label-sm">Play</span>
+      </a>
+      <a href="#collection" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">style</span>
+        <span class="text-label-sm">Cards</span>
+      </a>
+      <a href="#leaderboard" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">leaderboard</span>
+        <span class="text-label-sm">Ranks</span>
+      </a>
+      <a href="#profile" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">person</span>
+        <span class="text-label-sm">Profile</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+    }
+  </script>
+
+
+</body></html>

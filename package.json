@@ -1,0 +1,35 @@
+{
+  "name": "wicket-royale",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wicket Royale — Multiplayer Cricket Trump Card Game",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c yellow,cyan \"npm run dev -w @wicket-royale/api\" \"npm run dev -w @wicket-royale/web\"",
+    "dev:api": "npm run dev -w @wicket-royale/api",
+    "dev:web": "npm run dev -w @wicket-royale/web",
+    "build": "npm run build:packages && npm run build -w @wicket-royale/api && npm run build -w @wicket-royale/web",
+    "build:packages": "npm run build -w @wicket-royale/shared-types && npm run build -w @wicket-royale/game-config && npm run build -w @wicket-royale/validation && npm run build -w @wicket-royale/game-engine",
+    "typecheck": "npm run typecheck -ws --if-present",
+    "lint": "npm run lint -ws --if-present",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "seed": "tsx scripts/seed.ts",
+    "create-admin": "tsx scripts/create-admin.ts",
+    "validate-env": "tsx scripts/validate-env.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "mongodb-memory-server": "^10.1.4",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "@types/supertest": "^6.0.2"
+  }
+}
+

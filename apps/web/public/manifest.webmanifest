@@ -1,0 +1,24 @@
+{
+  "name": "Wicket Royale",
+  "short_name": "Wicket Royale",
+  "description": "Your Cards. Your Strategy. Your Victory. Competitive multiplayer cricket trump card game.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#B8860B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/images/wicket-royale-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/crest-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+

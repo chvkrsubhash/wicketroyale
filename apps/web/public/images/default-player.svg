@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" fill="none">
+  <rect width="240" height="280" fill="#0B1220"/>
+  <rect x="8" y="8" width="224" height="264" rx="8" stroke="#D4AF37" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="120" cy="96" r="42" fill="#151E2E" stroke="#D4AF37" stroke-width="2"/>
+  <path d="M56 236C56 196 84 168 120 168C156 168 184 196 184 236" fill="#151E2E" stroke="#D4AF37" stroke-width="2"/>
+  <text x="120" y="256" text-anchor="middle" fill="#D4AF37" font-family="sans-serif" font-size="12" font-weight="700" letter-spacing="2">WICKET ROYALE</text>
+</svg>
+

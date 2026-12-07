@@ -1,0 +1,531 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Battle Arena — Wicket Royale</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#0B1220',
+        'surface-navy': '#151E2E',
+        'royal-gold': '#D4AF37',
+        'stadium-green': '#14532D',
+        'success': '#22C55E',
+        'error-crimson': '#DC2626',
+        'primary-text': '#F8FAFC',
+        'secondary-text': '#94A3B8',
+        'border-slate': '#293548',
+        'rarity-common': '#94A3B8',
+        'rarity-rare': '#3B82F6',
+        'rarity-epic': '#A855F7',
+        'rarity-legendary': '#D4AF37',
+        'rarity-mythic': '#DC2626',
+        'light-primary': '#735C00',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D4AF37',
+        'light-on-primary-container': '#554300',
+        'light-secondary': '#2E6A41',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B1F2BE',
+        'light-on-secondary-container': '#347047',
+        'light-tertiary': '#415BA4',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#97B0FF',
+        'light-on-tertiary-container': '#254188',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#151B2A',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#D3DAEE',
+        'light-surface-bright': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3FF',
+        'light-surface-container': '#E9EDFF',
+        'light-surface-container-high': '#E2E8FC',
+        'light-surface-container-highest': '#DCE2F6',
+        'light-on-surface': '#151B2A',
+        'light-surface-variant': '#EDE1CA',
+        'light-on-surface-variant': '#4D4635',
+        'light-outline': '#7F7663',
+        'light-outline-variant': '#D0C5AF',
+        'light-inverse-surface': '#2A3040',
+        'light-inverse-on-surface': '#EDF0FF',
+        'light-inverse-primary': '#E9C349',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#F2CA50',
+        'dark-on-primary': '#3C2F00',
+        'dark-primary-container': '#D4AF37',
+        'dark-on-primary-container': '#554300',
+        'dark-secondary': '#96D5A3',
+        'dark-on-secondary': '#00391A',
+        'dark-secondary-container': '#15542E',
+        'dark-on-secondary-container': '#88C796',
+        'dark-tertiary': '#BFCDFF',
+        'dark-on-tertiary': '#082B72',
+        'dark-tertiary-container': '#97B0FF',
+        'dark-on-tertiary-container': '#254188',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B1220',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#0B1220',
+        'dark-surface-dim': '#070E1C',
+        'dark-surface-bright': '#323949',
+        'dark-surface-container-lowest': '#070E1C',
+        'dark-surface-container-low': '#151E2E',
+        'dark-surface-container': '#19202E',
+        'dark-surface-container-high': '#232A39',
+        'dark-surface-container-highest': '#2E3544',
+        'dark-on-surface': '#F8FAFC',
+        'dark-surface-variant': '#293548',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#293548',
+        'dark-inverse-surface': '#DCE2F6',
+        'dark-inverse-on-surface': '#2A3040',
+        'dark-inverse-primary': '#735C00',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Reddit Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+        'card-flip': '260ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'card-flip': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&amp;family=Commissioner:wght@400;500;600;700&amp;family=Reddit+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-between relative overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Subtle Stadium Backdrop -->
+    <div class="absolute inset-0 z-0 opacity-15 pointer-events-none">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDBGyrF1EJ-tdTTkSrdxzRCGLiTijTNHtnD-P1umH17gOxkYaF9ej2EK3CKLroDXbqI6u7gJMyF4bGW1Iwh-Cy0YhLPZ9-XfOonPAD15YT9T8B_7qblhEjpiPtsQ8QkW8AFcJYr-yDJdYer0ThzcEu4t_4EBSBM33t5wceIY4pm0iSnlK4eAC51Ng6m5T-bQRduSffOTrtZf1qNYWoeby0fBQChoowsJHI10AmJhP70No_oVvNr1vIkDiAB" alt class="w-full h-full object-cover">
+    </div>
+
+    <!-- Top Battle Header (Compact for 1280x800 zero-scroll fit) -->
+    <header class="relative z-20 h-14 px-gutter-xl border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCkoUOC3fBLiGXNv6pvTu--yT7TXxQlf_X4FhSXSm-KFLWIsXXINY9aNs74o_8DGg1RI3lLPqgoQ7g3y3DWLS8Z8oWpC1P7qag_ZNVVy7AxKmm1qLSZp3kzW8SBwkKOltxnarjFmmIxlle9G9tljtnfynZJVCDaRbvZnt9GI6ImzooG_exRAQcvOfb4YLNkcyhMsBRhtgez4gebQTogT6D38CaWUktC0mq0F0yPTP6LOxDiIM3B2dq3CMyPJ1s" alt="Wicket Royale" class="w-7 h-7 rounded-sm object-cover border border-royal-gold">
+        <div>
+          <span class="font-headline text-headline-sm" data-design-text-token="headline-sm">Ranked Battle • T20</span>
+          <span class="ml-gutter-sm font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">MATCH #WR-88412</span>
+        </div>
+      </div>
+
+      <!-- Interactive State Previewer for Backend / QA -->
+      <div class="hidden xl:flex items-center gap-1 p-1 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant">
+        <span class="px-gutter-sm text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">State:</span>
+        <button type="button" data-state-btn="your-turn" class="state-btn px-gutter-sm py-1 rounded-sm text-label-sm bg-royal-gold text-midnight-navy font-semibold">Your Turn</button>
+        <button type="button" data-state-btn="reveal-win" class="state-btn px-gutter-sm py-1 rounded-sm text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface">Reveal &amp; Win</button>
+        <button type="button" data-state-btn="tie-pile" class="state-btn px-gutter-sm py-1 rounded-sm text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface">Tie + Prize Pile</button>
+        <button type="button" data-state-btn="disconnected" class="state-btn px-gutter-sm py-1 rounded-sm text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface">Disconnected</button>
+        <button type="button" data-state-btn="match-victory" class="state-btn px-gutter-sm py-1 rounded-sm text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface">Match Victory</button>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <button id="log-toggle" type="button" aria-label="Toggle match activity log" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-label-sm hover:border-royal-gold">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">receipt_long</span>
+          <span class="hidden sm:inline">Log</span>
+        </button>
+        <button type="button" aria-label="Toggle sound" class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-royal-gold">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">volume_up</span>
+        </button>
+        <button type="button" aria-label="Toggle fullscreen" class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-royal-gold">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">fullscreen</span>
+        </button>
+        <button id="surrender-btn" type="button" class="px-gutter-md py-1.5 rounded bg-error-crimson/20 border border-error-crimson text-light-error dark:text-dark-error text-label-sm font-semibold hover:bg-error-crimson hover:text-primary-text transition-colors duration-state-change">
+          Surrender
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Battle Stage -->
+    <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-gutter-xl py-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
+
+      <!-- PLAYER SECTION (Left 4 cols) -->
+      <section aria-label="Your active card" class="lg:col-span-4 flex flex-col gap-gutter-md">
+        <!-- Player Identity Strip -->
+        <div class="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-royal-gold flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-full bg-stadium-green text-primary-text flex items-center justify-center font-headline text-label-lg">RK</div>
+            <div>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="font-headline text-headline-sm" data-design-text-token="headline-sm">Rohan_K</span>
+                <span id="your-turn-pill" class="px-1.5 py-0.5 rounded-sm bg-royal-gold text-midnight-navy text-label-sm font-semibold uppercase">Your Turn</span>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Rating 1,842 • Elite III</span>
+            </div>
+          </div>
+          <div class="text-right font-mono tabular-nums">
+            <div class="text-mono-md text-royal-gold font-bold">14 Left</div>
+            <div class="text-mono-sm text-success">+4 Won</div>
+          </div>
+        </div>
+
+        <!-- Interactive Active Cricket Card -->
+        <article class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-royal-gold p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+            <span class="font-mono text-mono-sm text-royal-gold tabular-nums">#WR-018 • T20</span>
+            <span class="px-gutter-sm py-0.5 rounded-sm bg-royal-gold/20 border border-royal-gold text-label-sm text-royal-gold uppercase">Legendary</span>
+          </div>
+
+          <div class="flex items-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDVoZEVrh_9syYG4PvHa4xuJRh65R9VHMTxpnHQavz_O_VzPU94vyULrXmh_48wc090XgmQTaLOtp3j8orBTssNi0XxF2vWmpXVhsFwKGMwwWFjL6Wcc7gTQuzdVh_t7-cuCSK6A24zXVpmwJ5yPuR_oDsLyt1hSX-r5Ekl2QnkoqBfYamWKtBgkaaDXmn_HOkGJbpVJoG5KDktKoEJteIOLOWGFBhqoADnEshlM0qdnfViJN3chHTPAD0XUg" alt="Arjun Verma" class="w-20 h-24 rounded object-cover object-top border border-royal-gold/50 shrink-0">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <h2 class="font-headline text-headline-md truncate" data-design-text-token="headline-md">Arjun Verma</h2>
+                <span class="font-mono text-mono-lg text-royal-gold tabular-nums font-bold">94</span>
+              </div>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">India • Batsman</p>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Modern Era (2018–2026)</p>
+            </div>
+          </div>
+
+          <!-- Selectable Stat Rows -->
+          <div id="stat-rows" class="space-y-1.5 mt-gutter-xs" role="radiogroup" aria-label="Select trump statistic">
+            <button type="button" data-stat="Strike Rate" data-val="148.6" data-opp="139.2" data-dir="high" class="stat-row w-full flex items-center justify-between px-gutter-md py-1.5 rounded bg-royal-gold/20 border border-royal-gold text-left transition-colors duration-state-change">
+              <span class="text-body-sm font-medium">Strike Rate <span class="text-royal-gold text-label-sm">▲</span></span>
+              <span class="font-mono text-mono-md font-bold text-royal-gold tabular-nums">148.6</span>
+            </button>
+            <button type="button" data-stat="Batting Average" data-val="51.4" data-opp="44.8" data-dir="high" class="stat-row w-full flex items-center justify-between px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-transparent hover:border-royal-gold/60 text-left transition-colors duration-state-change">
+              <span class="text-body-sm font-medium">Batting Average <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant text-label-sm">▲</span></span>
+              <span class="font-mono text-mono-md font-semibold tabular-nums">51.4</span>
+            </button>
+            <button type="button" data-stat="Total Runs" data-val="4,218" data-opp="3,890" data-dir="high" class="stat-row w-full flex items-center justify-between px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-transparent hover:border-royal-gold/60 text-left transition-colors duration-state-change">
+              <span class="text-body-sm font-medium">Total Runs <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant text-label-sm">▲</span></span>
+              <span class="font-mono text-mono-md font-semibold tabular-nums">4,218</span>
+            </button>
+            <button type="button" data-stat="Highest Score" data-val="122" data-opp="108" data-dir="high" class="stat-row w-full flex items-center justify-between px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-transparent hover:border-royal-gold/60 text-left transition-colors duration-state-change">
+              <span class="text-body-sm font-medium">Highest Score <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant text-label-sm">▲</span></span>
+              <span class="font-mono text-mono-md font-semibold tabular-nums">122*</span>
+            </button>
+            <button type="button" data-stat="Matches Played" data-val="112" data-opp="98" data-dir="high" class="stat-row w-full flex items-center justify-between px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-transparent hover:border-royal-gold/60 text-left transition-colors duration-state-change">
+              <span class="text-body-sm font-medium">Matches Played <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant text-label-sm">▲</span></span>
+              <span class="font-mono text-mono-md font-semibold tabular-nums">112</span>
+            </button>
+            <button type="button" data-stat="Bowling Economy" data-val="N/A" data-opp="7.42" data-dir="low" class="stat-row w-full flex items-center justify-between px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-transparent text-left">
+              <span class="text-body-sm font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">Bowling Economy <span class="text-label-sm">▼ Lower Wins</span></span>
+              <span class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">N/A</span>
+            </button>
+            <button type="button" data-stat="Catches" data-val="64" data-opp="51" data-dir="high" class="stat-row w-full flex items-center justify-between px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-transparent hover:border-royal-gold/60 text-left transition-colors duration-state-change">
+              <span class="text-body-sm font-medium">Catches <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant text-label-sm">▲</span></span>
+              <span class="font-mono text-mono-md font-semibold tabular-nums">64</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- CENTRAL BATTLE SECTION (Center 4 cols) -->
+      <section aria-label="Battle comparison center" class="lg:col-span-4 flex flex-col items-center justify-center gap-gutter-md text-center">
+        <!-- Round & Timer Header -->
+        <div class="w-full p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+          <div class="text-left">
+            <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">Round</span>
+            <p class="font-mono text-mono-lg tabular-nums" data-design-text-token="mono-lg">9 / 15</p>
+          </div>
+          <div class="px-gutter-lg py-gutter-xs rounded bg-light-surface dark:bg-dark-surface border border-royal-gold">
+            <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">TIMER</span>
+            <span id="round-timer" class="font-mono text-mono-lg text-royal-gold tabular-nums font-bold">00:18</span>
+          </div>
+          <div class="text-right">
+            <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">Prize Pile</span>
+            <p id="prize-pile-count" class="font-mono text-mono-lg text-royal-gold tabular-nums font-bold">2 Cards</p>
+          </div>
+        </div>
+
+        <!-- VS & Comparison Box -->
+        <div id="comparison-box" class="w-full p-gutter-xl rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-gutter-md">
+          <span class="px-gutter-md py-1 rounded-sm bg-light-surface-container dark:bg-dark-surface-container font-headline text-headline-sm text-royal-gold">VS</span>
+
+          <div class="w-full">
+            <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">Selected Trump Statistic</p>
+            <h3 id="selected-stat-name" class="font-headline text-headline-md mt-1 text-royal-gold" data-design-text-token="headline-md">Strike Rate ▲</h3>
+          </div>
+
+          <div class="w-full grid grid-cols-3 items-center gap-gutter-sm py-gutter-md border-y border-light-outline-variant dark:border-dark-outline-variant">
+            <div>
+              <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">YOU</span>
+              <span id="your-stat-val" class="font-mono text-mono-lg font-bold text-royal-gold tabular-nums">148.6</span>
+            </div>
+            <span class="font-headline text-headline-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">vs</span>
+            <div>
+              <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">OPPONENT</span>
+              <span id="opp-stat-val" class="font-mono text-mono-lg font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">???</span>
+            </div>
+          </div>
+
+          <!-- Round Status Banner -->
+          <div id="round-status-banner" class="hidden w-full p-gutter-sm rounded bg-stadium-green text-primary-text text-label-lg font-semibold">
+            Round Won! +2 Cards Added to Your Deck
+          </div>
+
+          <button id="confirm-stat-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full py-gutter-md rounded bg-light-primary dark:bg-royal-gold text-light-on-primary dark:text-midnight-navy font-label font-semibold text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+            Confirm Selection
+          </button>
+        </div>
+
+        <!-- Match Progress Bar -->
+        <div class="w-full">
+          <div class="flex justify-between text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1 font-mono tabular-nums">
+            <span>You: 18</span>
+            <span>Match Progress</span>
+            <span>Opp: 12</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden flex">
+            <div class="h-full bg-royal-gold w-3/5"></div>
+            <div class="h-full bg-error-crimson w-2/5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OPPONENT SECTION (Right 4 cols) -->
+      <section aria-label="Opponent card" class="lg:col-span-4 flex flex-col gap-gutter-md">
+        <!-- Opponent Identity Strip -->
+        <div class="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-full bg-dark-surface-container-high text-primary-text flex items-center justify-center font-headline text-label-lg">AP</div>
+            <div>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="font-headline text-headline-sm" data-design-text-token="headline-sm">AussiePace99</span>
+                <span id="opp-conn-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-stadium-green/40 text-success text-label-sm">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success"></span> Online
+                </span>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Rating 1,910 • Elite II</span>
+            </div>
+          </div>
+          <div class="text-right font-mono tabular-nums">
+            <div class="text-mono-md font-bold">10 Left</div>
+            <div class="text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">+2 Won</div>
+          </div>
+        </div>
+
+        <!-- Hidden Opponent Card Back (Pre-Reveal) -->
+        <article id="opponent-card-back" class="rounded-md bg-dark-surface-container-low border-2 border-dark-outline-variant p-gutter-xl min-h-[388px] flex flex-col items-center justify-center text-center gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCkoUOC3fBLiGXNv6pvTu--yT7TXxQlf_X4FhSXSm-KFLWIsXXINY9aNs74o_8DGg1RI3lLPqgoQ7g3y3DWLS8Z8oWpC1P7qag_ZNVVy7AxKmm1qLSZp3kzW8SBwkKOltxnarjFmmIxlle9G9tljtnfynZJVCDaRbvZnt9GI6ImzooG_exRAQcvOfb4YLNkcyhMsBRhtgez4gebQTogT6D38CaWUktC0mq0F0yPTP6LOxDiIM3B2dq3CMyPJ1s" alt="Hidden opponent card crest" class="w-20 h-20 rounded-md object-cover border-2 border-royal-gold/60">
+          <div>
+            <h3 class="font-headline text-headline-md text-royal-gold" data-design-text-token="headline-md">WICKET ROYALE</h3>
+            <p class="text-body-sm text-secondary-text mt-1" data-design-text-token="body-sm">Opponent card is sealed until statistic confirmation.</p>
+          </div>
+          <span class="px-gutter-md py-1 rounded-sm bg-dark-surface-container border border-dark-outline-variant font-mono text-mono-sm text-secondary-text">HIDDEN CARD</span>
+        </article>
+
+        <!-- Revealed Opponent Card (Shown only in Reveal / Match Victory states) -->
+        <article id="opponent-card-revealed" class="hidden rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-rarity-epic p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+            <span class="font-mono text-mono-sm text-rarity-epic tabular-nums">#WR-108 • T20</span>
+            <span class="px-gutter-sm py-0.5 rounded-sm bg-rarity-epic/20 border border-rarity-epic text-label-sm uppercase">Epic</span>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSGktQOdGny9VTERHImpPq1MRNxhCatDigUnYC2aQr2jIx6odWrD3Iu4x7UhCfLhKVGuF5O9HmYOsMagZQ9jVDFHykQglhQ0LSOnfIKf6PshhefUengjGwd-Ewz0YnE7oB0EPi-0AuC6dTlG_HgcgvpJR8s4m2NpNdO0l8vQaIU1OpAyfg0x-IGN1NV4TLBY0fKDad_EsoB_Nt4VDUAjmPWfP-uKgpdhVjBdWFf-h-ObwpfMqE8W2i-PTr5zam" alt="Liam Hartley" class="w-20 h-24 rounded object-cover object-top border border-rarity-epic/50 shrink-0">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <h2 class="font-headline text-headline-md truncate">Liam Hartley</h2>
+                <span class="font-mono text-mono-lg text-royal-gold tabular-nums font-bold">89</span>
+              </div>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Australia • Bowler</p>
+            </div>
+          </div>
+          <div class="space-y-1.5 mt-gutter-xs">
+            <div class="flex items-center justify-between px-gutter-md py-1.5 rounded bg-error-crimson/15 border border-error-crimson/60">
+              <span class="text-body-sm font-medium">Strike Rate ▲</span>
+              <span class="font-mono text-mono-md font-bold tabular-nums">139.2</span>
+            </div>
+            <div class="flex items-center justify-between px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container">
+              <span class="text-body-sm">Batting Average ▲</span>
+              <span class="font-mono text-mono-md tabular-nums">44.8</span>
+            </div>
+            <div class="flex items-center justify-between px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container">
+              <span class="text-body-sm">Total Runs ▲</span>
+              <span class="font-mono text-mono-md tabular-nums">3,890</span>
+            </div>
+            <div class="flex items-center justify-between px-gutter-md py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container">
+              <span class="text-body-sm">Bowling Economy ▼</span>
+              <span class="font-mono text-mono-md tabular-nums">7.42</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Slide-over Match Activity Log -->
+    <aside id="activity-log" class="hidden fixed right-4 bottom-4 z-30 w-80 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md shadow-2xl">
+      <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant mb-gutter-sm">
+        <h3 class="font-headline text-headline-sm">Match Activity Log</h3>
+        <button id="close-log" type="button" aria-label="Close log" class="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-body-lg">close</span>
+        </button>
+      </div>
+      <ul class="space-y-1.5 text-body-sm font-mono">
+        <li class="text-success">R8: Won with Bowling Econ (6.1 vs 7.8)</li>
+        <li class="text-royal-gold">R7: Tied on Catches (42 vs 42) → Prize Pile</li>
+        <li class="text-light-error dark:text-dark-error">R6: Lost on Wickets (12 vs 184)</li>
+      </ul>
+    </aside>
+
+    <!-- Surrender Confirmation Dialog -->
+    <div id="surrender-modal" class="hidden fixed inset-0 z-40 bg-midnight-navy/80 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="surrender-title">
+      <div class="w-full max-w-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md">
+        <h2 id="surrender-title" class="font-headline text-headline-md">Surrender Ranked Match?</h2>
+        <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Forfeiting awards the match to AussiePace99 and deducts Ranked Rating.</p>
+        <div class="flex justify-end gap-gutter-sm mt-gutter-sm">
+          <button id="cancel-surrender" type="button" class="px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-label-lg font-semibold">Resume Battle</button>
+          <button type="button" class="px-gutter-md py-gutter-sm rounded bg-error-crimson text-primary-text text-label-lg font-semibold">Confirm Surrender</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const statRows = document.querySelectorAll('.stat-row');
+    const selectedStatName = document.getElementById('selected-stat-name');
+    const yourStatVal = document.getElementById('your-stat-val');
+    const oppStatVal = document.getElementById('opp-stat-val');
+    const confirmBtn = document.getElementById('confirm-stat-btn');
+    const oppCardBack = document.getElementById('opponent-card-back');
+    const oppCardRevealed = document.getElementById('opponent-card-revealed');
+    const roundBanner = document.getElementById('round-status-banner');
+    const oppConnBadge = document.getElementById('opp-conn-badge');
+
+    let activeStat = { name: 'Strike Rate ▲', val: '148.6', opp: '139.2' };
+
+    statRows.forEach(row => {
+      row.addEventListener('click', () => {
+        if (row.dataset.val === 'N/A') return;
+        statRows.forEach(r => {
+          r.classList.remove('bg-royal-gold/20', 'border-royal-gold');
+          r.classList.add('bg-light-surface-container', 'dark:bg-dark-surface-container', 'border-transparent');
+        });
+        row.classList.remove('bg-light-surface-container', 'dark:bg-dark-surface-container', 'border-transparent');
+        row.classList.add('bg-royal-gold/20', 'border-royal-gold');
+        const dir = row.dataset.dir === 'low' ? '▼' : '▲';
+        activeStat = { name: `${row.dataset.stat} ${dir}`, val: row.dataset.val, opp: row.dataset.opp };
+        selectedStatName.textContent = activeStat.name;
+        yourStatVal.textContent = activeStat.val;
+      });
+    });
+
+    function setBattleState(state) {
+      oppCardBack.classList.remove('hidden');
+      oppCardRevealed.classList.add('hidden');
+      roundBanner.classList.add('hidden');
+      oppStatVal.textContent = '???';
+      confirmBtn.textContent = 'Confirm Selection';
+      confirmBtn.disabled = false;
+      oppConnBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-success"></span> Online';
+
+      if (state === 'reveal-win') {
+        oppCardBack.classList.add('hidden');
+        oppCardRevealed.classList.remove('hidden');
+        oppStatVal.textContent = activeStat.opp;
+        roundBanner.textContent = 'Round Won! +2 Cards Added to Your Deck';
+        roundBanner.className = 'w-full p-gutter-sm rounded bg-stadium-green text-primary-text text-label-lg font-semibold';
+        confirmBtn.textContent = 'Next Round →';
+      } else if (state === 'tie-pile') {
+        oppCardBack.classList.add('hidden');
+        oppCardRevealed.classList.remove('hidden');
+        oppStatVal.textContent = activeStat.val;
+        roundBanner.textContent = 'Round Tied! Both Cards Moved to Shared Prize Pile (4 Cards)';
+        roundBanner.className = 'w-full p-gutter-sm rounded bg-royal-gold text-midnight-navy text-label-lg font-semibold';
+        confirmBtn.textContent = 'Continue to Next Round →';
+      } else if (state === 'disconnected') {
+        oppConnBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-error-crimson"></span> Reconnecting (24s)';
+        roundBanner.textContent = 'Opponent Disconnected — Waiting for Reconnection...';
+        roundBanner.className = 'w-full p-gutter-sm rounded bg-error-crimson/20 border border-error-crimson text-dark-error text-label-lg font-semibold';
+      } else if (state === 'match-victory') {
+        oppCardBack.classList.add('hidden');
+        oppCardRevealed.classList.remove('hidden');
+        oppStatVal.textContent = activeStat.opp;
+        roundBanner.textContent = 'Match Victory! +22 Rating • +150 Virtual Coins';
+        roundBanner.className = 'w-full p-gutter-sm rounded bg-stadium-green border border-royal-gold text-primary-text text-label-lg font-semibold';
+        confirmBtn.textContent = 'View Match Results';
+      }
+    }
+
+    confirmBtn.addEventListener('click', () => setBattleState('reveal-win'));
+    document.querySelectorAll('.state-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.state-btn').forEach(b => b.classList.remove('bg-royal-gold', 'text-midnight-navy', 'font-semibold'));
+        btn.classList.add('bg-royal-gold', 'text-midnight-navy', 'font-semibold');
+        setBattleState(btn.dataset.stateBtn);
+      });
+    });
+
+    document.getElementById('log-toggle')?.addEventListener('click', () => document.getElementById('activity-log')?.classList.toggle('hidden'));
+    document.getElementById('close-log')?.addEventListener('click', () => document.getElementById('activity-log')?.classList.add('hidden'));
+    document.getElementById('surrender-btn')?.addEventListener('click', () => document.getElementById('surrender-modal')?.classList.remove('hidden'));
+    document.getElementById('cancel-surrender')?.addEventListener('click', () => document.getElementById('surrender-modal')?.classList.add('hidden'));
+  </script>
+
+
+</body></html>
