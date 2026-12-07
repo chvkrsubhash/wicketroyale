@@ -12,6 +12,7 @@ export interface IUser extends Document {
   countryCode: string;
   level: number;
   xp: number;
+  claimedLevelRewards: number[];
   isGuest: boolean;
   lastLoginAt: Date | null;
   dailyLoginStreak: number;
@@ -51,6 +52,7 @@ const userSchema = new Schema<IUser>(
     countryCode: { type: String, default: 'IND' },
     level: { type: Number, default: 1, min: 1 },
     xp: { type: Number, default: 0, min: 0 },
+    claimedLevelRewards: { type: [Number], default: [] },
     isGuest: { type: Boolean, default: false },
     lastLoginAt: { type: Date, default: null },
     dailyLoginStreak: { type: Number, default: 0 },

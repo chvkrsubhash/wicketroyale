@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { getRankTierForRating, REWARD_CONFIG } from '@wicket-royale/game-config';
+import { getMilestoneForLevel, getRankTierForRating, REWARD_CONFIG } from '@wicket-royale/game-config';
 import { createDeckSchema } from '@wicket-royale/validation';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { CardModel, CricketPlayerModel, type ICard, type ICricketPlayer } from '../models/Cricket.js';
@@ -44,6 +44,7 @@ progressionRouter.get(
         username: req.user!.username,
         level: 1,
         xp: 0,
+        claimedLevelRewards: [],
         coins: 0,
         rating: 1000,
         rankTier: 'Rookie',
@@ -92,6 +93,7 @@ progressionRouter.get(
       username: user?.username ?? req.user!.username,
       level: user?.level ?? 1,
       xp: user?.xp ?? 0,
+      claimedLevelRewards: user?.claimedLevelRewards ?? [],
       coins: wallet?.balance ?? 0,
       rating: currentRating,
       rankTier: getRankTierForRating(currentRating).name,
@@ -305,6 +307,112 @@ progressionRouter.post(
     });
 
     ok(res, { coinsAwarded: amount, balance: wallet.balance }, 'Daily reward claimed!');
+  })
+);
+
+progressionRouter.post(
+  '/rewards/level/:level/claim',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    if (req.user!.isGuest) {
+      throw new AppError(403, 'GUEST_FORBIDDEN', 'Register to claim level rewards');
+    }
+    const level = Number(req.params.level);
+    if (!Number.isInteger(level) || level < 2) {
+      throw new AppError(400, 'INVALID_LEVEL', 'Level must be an integer >= 2');
+    }
+
+    const user = await UserModel.findById(req.user!.userId);
+    if (!user) throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
+    if (user.level < level) {
+      throw new AppError(400, 'LEVEL_NOT_REACHED', `Reach Level ${level} to unlock this reward`);
+    }
+    if (user.claimedLevelRewards.includes(level)) {
+      throw new AppError(409, 'ALREADY_CLAIMED', `Level ${level} reward already claimed`);
+    }
+
+    const milestone = getMilestoneForLevel(level);
+    const idemKey = `level_reward:${user._id.toString()}:${level}`;
+
+    const wallet = await WalletModel.findOneAndUpdate(
+      { userId: user._id },
+      { $inc: { balance: milestone.rewardCoins, lifetimeEarned: milestone.rewardCoins } },
+      { new: true, upsert: true }
+    );
+    await WalletTransactionModel.create({
+      userId: user._id,
+      amount: milestone.rewardCoins,
+      type: 'REWARD',
+      referenceId: `LEVEL_${level}`,
+      description: `Level ${level} Milestone Reward`,
+      idempotencyKey: idemKey,
+    });
+
+    const cardsAwarded = [];
+    if (milestone.rewardCardRarity) {
+      const pool = await CardModel.find({
+        published: true,
+        archived: false,
+        rarity: milestone.rewardCardRarity,
+      })
+        .populate<{ playerId: ICricketPlayer }>('playerId')
+        .lean();
+      const eligible = pool.filter(
+        (c) =>
+          c.playerId &&
+          !c.playerId.archived &&
+          c.playerId.countryCode !== 'PAK' &&
+          c.playerId.countryCode !== 'BAN'
+      );
+      if (eligible.length > 0) {
+        const picked = eligible[crypto.randomInt(0, eligible.length)];
+        await UserCollectionModel.updateOne(
+          { userId: user._id, cardId: picked._id },
+          { $inc: { quantity: 1 }, $setOnInsert: { favourite: false, acquiredAt: new Date() } },
+          { upsert: true }
+        );
+        cardsAwarded.push(
+          mapCardDocToDTO(picked as unknown as ICard & { playerId: ICricketPlayer })
+        );
+      }
+    } else if (milestone.rewardPackSlug) {
+      const pool = await CardModel.find({ published: true, archived: false })
+        .populate<{ playerId: ICricketPlayer }>('playerId')
+        .lean();
+      const eligible = pool.filter(
+        (c) =>
+          c.playerId &&
+          !c.playerId.archived &&
+          c.playerId.countryCode !== 'PAK' &&
+          c.playerId.countryCode !== 'BAN'
+      );
+      for (let i = 0; i < 5 && eligible.length > 0; i++) {
+        const picked = eligible[crypto.randomInt(0, eligible.length)];
+        await UserCollectionModel.updateOne(
+          { userId: user._id, cardId: picked._id },
+          { $inc: { quantity: 1 }, $setOnInsert: { favourite: false, acquiredAt: new Date() } },
+          { upsert: true }
+        );
+        cardsAwarded.push(
+          mapCardDocToDTO(picked as unknown as ICard & { playerId: ICricketPlayer })
+        );
+      }
+    }
+
+    user.claimedLevelRewards.push(level);
+    await user.save();
+
+    ok(
+      res,
+      {
+        level,
+        coinsAwarded: milestone.rewardCoins,
+        cardsAwarded,
+        balance: wallet.balance,
+        claimedLevelRewards: user.claimedLevelRewards,
+      },
+      `Level ${level} reward claimed!`
+    );
   })
 );
 

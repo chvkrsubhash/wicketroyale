@@ -5,10 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CricketCardDTO } from '@wicket-royale/shared-types';
+import { LEVEL_MILESTONES, getRankTierForRating } from '@wicket-royale/game-config';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
 import { CricketCard } from '@/components/cards/CricketCard';
 import { BattleSelectionDrawer } from '@/components/lobby/BattleSelectionDrawer';
 import { PlayerProfileModal } from '@/components/lobby/PlayerProfileModal';
+import { RankEmblem } from '@/components/progression/RankEmblem';
+import { LevelUpModal } from '@/components/progression/LevelUpModal';
 import { apiFetch } from '@/lib/api';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -17,6 +20,7 @@ interface DashboardData {
   username: string;
   level: number;
   xp: number;
+  claimedLevelRewards?: number[];
   coins: number;
   rating: number;
   rankTier: string;
@@ -54,6 +58,7 @@ export default function DashboardPage() {
 
   const [battleDrawerOpen, setBattleDrawerOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [levelUpModalLevel, setLevelUpModalLevel] = useState<number | null>(null);
 
   useEffect(() => {
     if (authChecked && !user) {
@@ -102,6 +107,11 @@ export default function DashboardPage() {
     }
   }
 
+  const currentRankTier = getRankTierForRating(dash.rating);
+  const unclaimedMilestone = LEVEL_MILESTONES.find(
+    (m) => dash.level >= m.level && !(dash.claimedLevelRewards ?? []).includes(m.level)
+  );
+
   return (
     <main className="min-h-screen bg-light-surface p-gutter-md lg:p-gutter-lg flex flex-col">
       {/* Clash-Style Main Lobby HUD Stage */}
@@ -139,19 +149,31 @@ export default function DashboardPage() {
               </div>
             </button>
 
-            <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-md bg-light-surface border border-light-outline-variant">
-              <span className="material-symbols-outlined text-royal-gold text-body-lg">
-                shield
-              </span>
+            <Link
+              href="/leagues"
+              className="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-md bg-light-surface border border-light-outline-variant hover:border-royal-gold transition-colors"
+            >
+              <RankEmblem tier={currentRankTier} size="sm" />
               <div>
                 <p className="text-label-sm text-secondary-text uppercase leading-none">
-                  Rank Tier
+                  Ranked League
                 </p>
                 <p className="font-headline text-label-lg text-royal-gold">
-                  {dash.rankTier} • {dash.rating.toLocaleString()}
+                  {currentRankTier.name} • {dash.rating.toLocaleString()}
                 </p>
+                <span className="text-[10px] font-bold text-stadium-green">View Leagues →</span>
               </div>
-            </div>
+            </Link>
+
+            {unclaimedMilestone && (
+              <button
+                type="button"
+                onClick={() => setLevelUpModalLevel(unclaimedMilestone.level)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#FEF9E7] border border-royal-gold text-xs font-black text-royal-gold hover:bg-amber-50 transition-colors cursor-pointer"
+              >
+                <span>🎉 Level {unclaimedMilestone.level} Reward Ready — Claim!</span>
+              </button>
+            )}
 
             <Link
               href="/tournaments"
@@ -326,6 +348,18 @@ export default function DashboardPage() {
         onClose={() => setProfileModalOpen(false)}
         dash={dash}
         squadCards={squadCards ?? []}
+        onClaimLevel={(lvl) => setLevelUpModalLevel(lvl)}
+      />
+
+      {/* Celebratory Level Up Reward Modal */}
+      <LevelUpModal
+        open={levelUpModalLevel !== null}
+        level={levelUpModalLevel ?? 2}
+        onClose={() => setLevelUpModalLevel(null)}
+        onClaimed={(res) => {
+          pushToast('success', `Claimed Level ${res.level} rewards: +${res.coinsAwarded} Coins!`);
+          queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        }}
       />
     </main>
   );

@@ -3,6 +3,7 @@ import type { Server as SocketIOServer } from 'socket.io';
 import {
   calculateRarityMatchRatingDelta,
   DEFAULT_MATCH_RULES,
+  getLevelProgressFromXp,
   getMatchDurationSecondsForDeckSize,
   getRankTierForRating,
   REWARD_CONFIG,
@@ -817,11 +818,11 @@ class MatchService {
         });
       }
 
-      // Update XP & Level
+      // Update XP & Level using exact milestone thresholds
       const user = await UserModel.findById(p.userId);
       if (user) {
         user.xp += xpGain;
-        user.level = Math.max(1, Math.floor(user.xp / 500) + 1);
+        user.level = getLevelProgressFromXp(user.xp).level;
         await user.save();
       }
 

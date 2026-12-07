@@ -5,13 +5,17 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { CricketCardDTO } from '@wicket-royale/shared-types';
+import { getRankTierForRating } from '@wicket-royale/game-config';
 import { apiFetch, apiFetchWithMeta } from '@/lib/api';
 import { useAppStore } from '@/store/useAppStore';
+import { RankEmblem } from '@/components/progression/RankEmblem';
+import { LevelProgressionPanel } from '@/components/progression/LevelProgressionPanel';
 
 interface ProfileDashboardData {
   username: string;
   level: number;
   xp: number;
+  claimedLevelRewards?: number[];
   coins: number;
   rating: number;
   rankTier: string;
@@ -30,11 +34,13 @@ export function PlayerProfileModal({
   onClose,
   dash,
   squadCards,
+  onClaimLevel,
 }: {
   open: boolean;
   onClose: () => void;
   dash: ProfileDashboardData;
   squadCards: CricketCardDTO[];
+  onClaimLevel?: (level: number) => void;
 }) {
   const router = useRouter();
   const setUser = useAppStore((s) => s.setUser);
@@ -227,12 +233,21 @@ export function PlayerProfileModal({
 
                 {/* Right Column: Team & Rank Stats */}
                 <div className="p-gutter-md rounded border border-light-outline-variant bg-light-surface space-y-gutter-sm">
-                  <div className="flex items-center gap-gutter-sm pb-gutter-xs border-b border-light-outline-variant">
-                    <span className="material-symbols-outlined text-royal-gold">shield</span>
-                    <div>
-                      <span className="text-label-sm text-secondary-text block">Team Name</span>
-                      <span className="font-headline text-headline-sm">Royal Strikers</span>
+                  <div className="flex items-center justify-between gap-gutter-sm pb-gutter-xs border-b border-light-outline-variant">
+                    <div className="flex items-center gap-gutter-sm">
+                      <RankEmblem tier={getRankTierForRating(dash.rating)} size="sm" />
+                      <div>
+                        <span className="text-label-sm text-secondary-text block">Team Name</span>
+                        <span className="font-headline text-headline-sm">Royal Strikers</span>
+                      </div>
                     </div>
+                    <Link
+                      href="/leagues"
+                      onClick={onClose}
+                      className="text-[11px] font-bold text-stadium-green hover:underline shrink-0"
+                    >
+                      View Ranked Leagues Roadmap →
+                    </Link>
                   </div>
                   <div className="grid grid-cols-2 gap-gutter-sm text-body-sm">
                     <div className="p-gutter-xs rounded bg-light-surface-container-low">
@@ -243,7 +258,7 @@ export function PlayerProfileModal({
                     </div>
                     <div className="p-gutter-xs rounded bg-light-surface-container-low">
                       <span className="text-label-sm text-secondary-text block">Ranked Standings</span>
-                      <span className="font-mono font-bold">{dash.rankTier} Tier</span>
+                      <span className="font-mono font-bold">{getRankTierForRating(dash.rating).name}</span>
                     </div>
                     <div className="p-gutter-xs rounded bg-light-surface-container-low">
                       <span className="text-label-sm text-secondary-text block">All-Time Best</span>
@@ -319,6 +334,13 @@ export function PlayerProfileModal({
 
           {activeTab === 'STATS' && (
             <div className="space-y-gutter-lg">
+              <LevelProgressionPanel
+                xp={dash.xp}
+                level={dash.level}
+                claimedLevelRewards={dash.claimedLevelRewards ?? []}
+                onClaimLevel={onClaimLevel}
+              />
+
               <div>
                 <h3 className="font-headline text-headline-sm mb-gutter-sm">Career Statistics</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">

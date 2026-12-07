@@ -221,9 +221,22 @@ export interface SanitizedMatchState {
 
 export interface RankTierInfo {
   name: string;
+  slug: string;
   minRating: number;
   maxRating: number | null;
   badgeColor: string;
+  badgeImage: string;
+  fallbackIcon: string;
+  description: string;
+}
+
+export interface LevelMilestone {
+  level: number;
+  xpRequired: number;
+  rewardCoins: number;
+  rewardCardRarity?: CardRarity;
+  rewardPackSlug?: string;
+  rewardLabel: string;
 }
 
 export interface ApiResponse<T = unknown> {

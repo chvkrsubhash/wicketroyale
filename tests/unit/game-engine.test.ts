@@ -5,6 +5,7 @@ import {
   computeOverallRating,
   DEFAULT_MATCH_RULES,
   DEFAULT_PACK_PROBABILITIES,
+  getLevelProgressFromXp,
   getMatchDurationSecondsForDeckSize,
   getRankTierForRating,
 } from '@wicket-royale/game-config';
@@ -362,11 +363,21 @@ describe('Elo, Ranks, Ratings & Pack Probabilities', () => {
     expect(draw.delta).toBe(0);
   });
 
-  it('maps ratings to configured rank tiers', () => {
-    expect(getRankTierForRating(650).name).toBe('Rookie');
-    expect(getRankTierForRating(950).name).toBe('Challenger');
-    expect(getRankTierForRating(1000).name).toBe('Professional');
-    expect(getRankTierForRating(1850).name).toBe('Royal');
+  it('maps ratings to configured 7 Ranked Leagues and computes XP level progression', () => {
+    expect(getRankTierForRating(250).name).toBe('Gully League');
+    expect(getRankTierForRating(750).name).toBe('Club Circuit');
+    expect(getRankTierForRating(1200).name).toBe('District Shield');
+    expect(getRankTierForRating(1750).name).toBe('First Class');
+    expect(getRankTierForRating(2200).name).toBe('Franchise Premier');
+    expect(getRankTierForRating(3500).name).toBe('International Cap');
+    expect(getRankTierForRating(5200).name).toBe('Legends');
+
+    expect(getLevelProgressFromXp(0).level).toBe(1);
+    expect(getLevelProgressFromXp(100).level).toBe(2);
+    expect(getLevelProgressFromXp(300).level).toBe(3);
+    expect(getLevelProgressFromXp(600).level).toBe(4);
+    expect(getLevelProgressFromXp(1000).level).toBe(5);
+    expect(getLevelProgressFromXp(3600).level).toBe(9);
   });
 
   it('validates pack rarity probabilities sum to 100%', () => {

@@ -2,6 +2,7 @@ import type {
   CardRarity,
   CardStatsSnapshot,
   CricketFormat,
+  LevelMilestone,
   MatchRulesConfig,
   PlayerRole,
   RankTierInfo,
@@ -183,14 +184,135 @@ export const ARENA_SELECTABLE_STATS: StatKey[] = [
 ];
 
 export const RANK_TIERS: RankTierInfo[] = [
-  { name: 'Rookie', minRating: 0, maxRating: 799, badgeColor: '#94A3B8' },
-  { name: 'Challenger', minRating: 800, maxRating: 999, badgeColor: '#22C55E' },
-  { name: 'Professional', minRating: 1000, maxRating: 1199, badgeColor: '#3B82F6' },
-  { name: 'Elite', minRating: 1200, maxRating: 1399, badgeColor: '#A855F7' },
-  { name: 'Champion', minRating: 1400, maxRating: 1599, badgeColor: '#F59E0B' },
-  { name: 'Legend', minRating: 1600, maxRating: 1799, badgeColor: '#EC4899' },
-  { name: 'Royal', minRating: 1800, maxRating: null, badgeColor: '#D4AF37' },
+  {
+    name: 'Gully League',
+    slug: 'gully-league',
+    minRating: 0,
+    maxRating: 499,
+    badgeColor: '#CD7F32',
+    badgeImage: '/images/ranks/gully-league.png',
+    fallbackIcon: 'sports_cricket',
+    description: 'Starter tier; bronze cricket bat & street pitch aesthetic.',
+  },
+  {
+    name: 'Club Circuit',
+    slug: 'club-circuit',
+    minRating: 500,
+    maxRating: 999,
+    badgeColor: '#94A3B8',
+    badgeImage: '/images/ranks/club-circuit.png',
+    fallbackIcon: 'sports_baseball',
+    description: 'Local club badge; silver cricket ball aesthetic.',
+  },
+  {
+    name: 'District Shield',
+    slug: 'district-shield',
+    minRating: 1000,
+    maxRating: 1499,
+    badgeColor: '#B8860B',
+    badgeImage: '/images/ranks/district-shield.png',
+    fallbackIcon: 'shield',
+    description: 'District tournament shield; golden cricket wickets.',
+  },
+  {
+    name: 'First Class',
+    slug: 'first-class',
+    minRating: 1500,
+    maxRating: 1999,
+    badgeColor: '#DC2626',
+    badgeImage: '/images/ranks/first-class.png',
+    fallbackIcon: 'military_tech',
+    description: 'Red cherry leather & laurel crest; elite domestic cricket.',
+  },
+  {
+    name: 'Franchise Premier',
+    slug: 'franchise-premier',
+    minRating: 2000,
+    maxRating: 2499,
+    badgeColor: '#7C3AED',
+    badgeImage: '/images/ranks/franchise-premier.png',
+    fallbackIcon: 'stadium',
+    description: 'Modern T20 franchise stadium & star emblem.',
+  },
+  {
+    name: 'International Cap',
+    slug: 'international-cap',
+    minRating: 2500,
+    maxRating: 4999,
+    badgeColor: '#0284C7',
+    badgeImage: '/images/ranks/international-cap.png',
+    fallbackIcon: 'public',
+    description: 'National team cap, globe, and golden wreath.',
+  },
+  {
+    name: 'Legends',
+    slug: 'legends',
+    minRating: 5000,
+    maxRating: null,
+    badgeColor: '#B8860B',
+    badgeImage: '/images/ranks/legends.png',
+    fallbackIcon: 'emoji_events',
+    description: 'Mythic platinum-gold trophy with winged cricket ball.',
+  },
 ];
+
+export const LEVEL_MILESTONES: LevelMilestone[] = [
+  { level: 2, xpRequired: 100, rewardCoins: 100, rewardLabel: '100 Coins' },
+  { level: 3, xpRequired: 300, rewardCoins: 100, rewardLabel: '100 Coins' },
+  { level: 4, xpRequired: 600, rewardCoins: 150, rewardCardRarity: 'RARE', rewardLabel: '150 Coins + 1x Rare Card' },
+  { level: 5, xpRequired: 1000, rewardCoins: 150, rewardPackSlug: 'starter-pack', rewardLabel: '150 Coins + 1x Card Pack' },
+  { level: 6, xpRequired: 1500, rewardCoins: 150, rewardLabel: '150 Coins' },
+  { level: 7, xpRequired: 2100, rewardCoins: 150, rewardLabel: '150 Coins' },
+  { level: 8, xpRequired: 2800, rewardCoins: 200, rewardCardRarity: 'RARE', rewardLabel: '200 Coins + 1x Rare Card' },
+  { level: 9, xpRequired: 3600, rewardCoins: 200, rewardCardRarity: 'EPIC', rewardLabel: '200 Coins + 1x Epic Card' },
+  { level: 10, xpRequired: 4500, rewardCoins: 250, rewardCardRarity: 'EPIC', rewardLabel: '250 Coins + 1x Epic Card' },
+];
+
+export function getXpThresholdForLevel(level: number): number {
+  if (level <= 1) return 0;
+  const preset = LEVEL_MILESTONES.find((m) => m.level === level);
+  if (preset) return preset.xpRequired;
+  // Standard triangular XP multiplier scaling past Level 10
+  return 50 * level * (level - 1);
+}
+
+export function getMilestoneForLevel(level: number): LevelMilestone {
+  const preset = LEVEL_MILESTONES.find((m) => m.level === level);
+  if (preset) return preset;
+  return {
+    level,
+    xpRequired: getXpThresholdForLevel(level),
+    rewardCoins: 250,
+    rewardCardRarity: level % 2 === 0 ? 'EPIC' : 'RARE',
+    rewardLabel: `250 Coins + 1x ${level % 2 === 0 ? 'Epic' : 'Rare'} Card`,
+  };
+}
+
+export function getLevelProgressFromXp(xp: number): {
+  level: number;
+  currentXp: number;
+  prevLevelXp: number;
+  nextLevelXp: number;
+  progressPercent: number;
+  nextMilestone: LevelMilestone;
+} {
+  let level = 1;
+  while (xp >= getXpThresholdForLevel(level + 1)) {
+    level += 1;
+  }
+  const prevLevelXp = getXpThresholdForLevel(level);
+  const nextLevelXp = getXpThresholdForLevel(level + 1);
+  const span = Math.max(1, nextLevelXp - prevLevelXp);
+  const progressPercent = Math.min(100, Math.max(0, Math.round(((xp - prevLevelXp) / span) * 100)));
+  return {
+    level,
+    currentXp: xp,
+    prevLevelXp,
+    nextLevelXp,
+    progressPercent,
+    nextMilestone: getMilestoneForLevel(level + 1),
+  };
+}
 
 export const DEFAULT_RATING = 1000;
 export const DEFAULT_K_FACTOR = 32;
