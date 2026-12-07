@@ -60,6 +60,15 @@ export function PlayerProfileModal({
       ),
   });
 
+  const { data: achievementsRes } = useQuery({
+    queryKey: ['profile-achievements'],
+    enabled: open,
+    queryFn: () =>
+      apiFetch<
+        { _id: string; title: string; description: string; rewardCoins: number; targetCount: number; progress: number; completed: boolean }[]
+      >('/achievements'),
+  });
+
   if (!open) return null;
 
   const mostUsedCard = squadCards[0] ?? collectionRes?.data?.[0] ?? null;
@@ -83,7 +92,7 @@ export function PlayerProfileModal({
             {(
               [
                 ['PROFILE', 'My Profile'],
-                ['STATS', 'My Stats'],
+                ['STATS', 'Stats & Achievements'],
                 ['TEAMS', 'Teams'],
                 ['SOCIAL', 'Social'],
                 ['INBOX', 'Inbox'],
@@ -297,22 +306,51 @@ export function PlayerProfileModal({
           )}
 
           {activeTab === 'STATS' && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
-              {[
-                ['Total Matches', dash.totalMatches],
-                ['Wins', dash.wins],
-                ['Losses', dash.losses],
-                ['Win Rate', `${dash.winRate}%`],
-                ['Current Streak', dash.currentStreak],
-                ['Best Streak', dash.bestStreak],
-                ['Ranked Rating', dash.rating],
-                ['Royale Coins', dash.coins],
-              ].map(([label, val]) => (
-                <div key={String(label)} className="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low">
-                  <span className="text-label-sm text-secondary-text block">{label}</span>
-                  <span className="font-mono text-mono-lg font-bold">{val}</span>
+            <div className="space-y-gutter-lg">
+              <div>
+                <h3 className="font-headline text-headline-sm mb-gutter-sm">Career Match Stats</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
+                  {[
+                    ['Total Matches', dash.totalMatches],
+                    ['Wins', dash.wins],
+                    ['Losses', dash.losses],
+                    ['Win Rate', `${dash.winRate}%`],
+                    ['Current Streak', dash.currentStreak],
+                    ['Best Streak', dash.bestStreak],
+                    ['Ranked Rating', dash.rating],
+                    ['Royale Coins', dash.coins],
+                  ].map(([label, val]) => (
+                    <div key={String(label)} className="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low">
+                      <span className="text-label-sm text-secondary-text block">{label}</span>
+                      <span className="font-mono text-mono-lg font-bold">{val}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+
+              <div>
+                <h3 className="font-headline text-headline-sm mb-gutter-sm">Achievements</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                  {achievementsRes?.map((a) => (
+                    <div
+                      key={a._id}
+                      className={`p-gutter-sm rounded border flex items-center justify-between gap-gutter-sm ${
+                        a.completed
+                          ? 'border-success bg-stadium-green/10'
+                          : 'border-light-outline-variant bg-light-surface-container-low'
+                      }`}
+                    >
+                      <div>
+                        <p className="font-headline text-label-lg">{a.title}</p>
+                        <p className="text-body-sm text-secondary-text">{a.description}</p>
+                      </div>
+                      <span className="font-mono text-mono-sm text-royal-gold shrink-0">
+                        {a.progress}/{a.targetCount}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 

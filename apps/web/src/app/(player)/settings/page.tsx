@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { AnimatedLogo } from '@/components/brand/AnimatedLogo';
 import { AppShell } from '@/components/layout/AppShell';
 import { apiFetch } from '@/lib/api';
 import { useAppStore } from '@/store/useAppStore';
@@ -29,11 +30,14 @@ export default function SettingsPage() {
 
   return (
     <AppShell breadcrumb="Settings">
-      <div>
-        <h1 className="font-headline text-headline-lg">Account Settings</h1>
-        <p className="text-body-md text-secondary-text">
-          Manage your profile, security credentials, and display preferences.
-        </p>
+      <div className="flex items-center gap-gutter-md">
+        <AnimatedLogo size="md" />
+        <div>
+          <h1 className="font-headline text-headline-lg">Account Settings</h1>
+          <p className="text-body-md text-secondary-text">
+            Manage your profile, security credentials, and display preferences.
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
