@@ -65,9 +65,9 @@ export function BattleSelectionDrawer({
   }, [queuedMode]);
 
   useEffect(() => {
-    if (!queuedMode || waitSec < 10) return;
+    if (!queuedMode) return;
     let cancelled = false;
-    (async () => {
+    const botTimer = window.setTimeout(async () => {
       try {
         const res = await apiFetch<{ matchId: string }>('/matches/matchmaking/bot-fallback', {
           method: 'POST',
@@ -85,11 +85,12 @@ export function BattleSelectionDrawer({
         setWaitSec(0);
         pushToast('error', (err as Error).message);
       }
-    })();
+    }, 10_000);
     return () => {
       cancelled = true;
+      window.clearTimeout(botTimer);
     };
-  }, [queuedMode, waitSec, format, deckSize, onClose, pushToast, router]);
+  }, [queuedMode, format, deckSize, onClose, pushToast, router]);
 
   if (!open) return null;
 

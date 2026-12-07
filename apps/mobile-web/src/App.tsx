@@ -287,9 +287,9 @@ export default function App() {
   }, [queuedMode]);
 
   useEffect(() => {
-    if (!queuedMode || waitSec < 10) return;
+    if (!queuedMode) return;
     let cancelled = false;
-    (async () => {
+    const botTimer = window.setTimeout(async () => {
       try {
         const res = await apiFetch<{ matchId: string }>('/matches/matchmaking/bot-fallback', {
           method: 'POST',
@@ -307,11 +307,12 @@ export default function App() {
         setWaitSec(0);
         setErrorMsg(err instanceof Error ? err.message : 'Unable to start match');
       }
-    })();
+    }, 10_000);
     return () => {
       cancelled = true;
+      window.clearTimeout(botTimer);
     };
-  }, [queuedMode, waitSec, format, deckSize]);
+  }, [queuedMode, format, deckSize]);
 
   useEffect(() => {
     if (!match) return;
