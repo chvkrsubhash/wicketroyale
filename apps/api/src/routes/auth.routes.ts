@@ -107,14 +107,16 @@ authRouter.post(
     const baseCardFilter = {
       published: true,
       archived: false,
+      format: 'T20I',
       playerId: { $nin: excludedPlayerIds },
     };
 
-    const [commons, rares, epics, legendaries] = await Promise.all([
+    const [commons, rares, epics, legendaries, allT20] = await Promise.all([
       CardModel.find({ ...baseCardFilter, rarity: 'COMMON' }).limit(20).lean(),
       CardModel.find({ ...baseCardFilter, rarity: 'RARE' }).limit(12).lean(),
       CardModel.find({ ...baseCardFilter, rarity: 'EPIC' }).limit(12).lean(),
       CardModel.find({ ...baseCardFilter, rarity: 'LEGENDARY' }).limit(12).lean(),
+      CardModel.find(baseCardFilter).limit(20).lean(),
     ]);
 
     const pickRandom = <T,>(arr: T[], count: number): T[] => {
@@ -126,12 +128,18 @@ authRouter.post(
       return copy.slice(0, count);
     };
 
-    const starterCards = [
+    const starterMap = new Map<string, typeof commons[number]>();
+    for (const c of [
       ...pickRandom(commons, 2),
       ...pickRandom(rares, 1),
       ...pickRandom(epics, 1),
       ...pickRandom(legendaries, 1),
-    ];
+      ...pickRandom(allT20, 5),
+    ]) {
+      if (starterMap.size >= 5) break;
+      starterMap.set(c._id.toString(), c);
+    }
+    const starterCards = Array.from(starterMap.values());
 
     const ownedCardMap = new Map<string, typeof commons[number]>();
     for (const c of starterCards) {

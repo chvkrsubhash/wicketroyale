@@ -63,8 +63,8 @@ interface MatchStateDTO {
   tossCompleted: boolean;
   prizePileCount: number;
   winnerId: string | null;
-  you: { userId: string; username: string; deckCount: number; wonCount: number; rating: number };
-  opponent: { userId: string; username: string; deckCount: number; wonCount: number; rating: number };
+  you: { userId: string; username: string; cardsRemaining: number; cardsWon: number; rating: number };
+  opponent: { userId: string; username: string; cardsRemaining: number; cardsWon: number; rating: number };
   yourCurrentCard: CardDTO | null;
   revealedOpponentCard: CardDTO | null;
   lastRoundResult: {
@@ -532,14 +532,14 @@ export default function App() {
         <StadiumPitchBackdrop />
         <div style={{ position: 'relative', zIndex: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 8px', gap: 6 }}>
           <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
-            {match.you.username}: {match.you.deckCount + match.you.wonCount}
+            {match.you.username}: {(match.you.cardsRemaining ?? 0) + (match.you.cardsWon ?? 0)}
           </div>
           <div className="hud-card-gold" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 900 }}>
-            R{match.roundNumber} • ⏱{turnSec}s • Prize {match.prizePileCount}
+            R{match.roundNumber} • ⏱{turnSec}s • Prize {match.prizePileCount ?? 0}
           </div>
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
             <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
-              {match.opponent.username}: {match.opponent.deckCount + match.opponent.wonCount}
+              {match.opponent.username}: {(match.opponent.cardsRemaining ?? 0) + (match.opponent.cardsWon ?? 0)}
             </div>
             {!isDone && (
               <button

@@ -143,6 +143,7 @@ export async function getPlayerOwnedCardsForMatch(
 
   const cardDocs = await CardModel.find({
     _id: { $in: orderedIds },
+    ...(format ? { format } : {}),
     published: true,
     archived: false,
   })
@@ -164,10 +165,11 @@ export async function getPlayerOwnedCardsForMatch(
     .filter((dto): dto is CricketCardDTO => Boolean(dto));
 
   if (ownedDtos.length < deckSize) {
+    const formatLabel = format ? `${format} ` : '';
     throw new AppError(
       400,
       'INSUFFICIENT_OWNED_CARDS',
-      `You own ${ownedDtos.length} card(s), but this match requires ${deckSize}. Choose a 5-Card match or open Card Packs to unlock more cards!`
+      `You own ${ownedDtos.length} ${formatLabel}card(s), but this match requires ${deckSize}. Open Card Packs or earn rewards to unlock more ${formatLabel}cards!`
     );
   }
 

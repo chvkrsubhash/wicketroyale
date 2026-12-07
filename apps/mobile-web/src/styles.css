@@ -138,63 +138,43 @@ html, body, #root {
 
 .wr-cricket {
   position: relative;
-  width: 140px;
-  height: 54px;
-  margin: 0 auto 8px;
+  width: 9rem;
+  height: 4.5rem;
+  margin: 0 auto .75rem;
+  border-bottom: 2px solid #93aa8a;
 }
-
-.wr-stumps {
-  position: absolute;
-  right: 16px;
-  bottom: 4px;
-  display: flex;
-  gap: 4px;
-}
-
-.wr-stumps i {
-  display: block;
-  width: 4px;
-  height: 28px;
-  border-radius: 2px;
-  background: #d97706;
-  border: 1px solid #78350f;
-}
-
+.wr-stumps { position: absolute; bottom: 0; right: 8px; display: flex; gap: 3px; }
+.wr-stumps i { height: 31px; width: 4px; background: #af7943; border-radius: 2px; display: block; }
+.wr-stumps::before { content: ''; position: absolute; inset: -2px 0 auto; height: 3px; background: #785433; }
 .wr-bat {
-  position: absolute;
-  left: 24px;
-  bottom: 8px;
-  width: 10px;
-  height: 36px;
-  border-radius: 3px;
-  background: #e7c68e;
-  border: 1.5px solid #92400e;
-  transform-origin: top center;
-  animation: wr-bat-swing 1.1s ease-in-out infinite;
+  position: absolute; right: 35px; top: 11px; width: 6px; height: 17px;
+  background: #334155; border-radius: 3px; transform-origin: top;
+  animation: wr-swing 1.7s ease-in-out infinite;
 }
-
+.wr-bat::after {
+  content: ''; position: absolute; top: 15px; left: -3px; width: 12px; height: 35px;
+  background: #d9a25d; border: 1px solid #ad773d; border-radius: 4px;
+}
 .wr-ball {
-  position: absolute;
-  bottom: 14px;
-  left: 20px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: #dc2626;
-  border: 1.5px solid #7f1d1d;
-  animation: wr-ball-hit 1.1s ease-in-out infinite;
+  position: absolute; bottom: 20px; left: 0; width: 10px; height: 10px; border-radius: 50%;
+  background: linear-gradient(60deg, #ac233e 43%, #ffe4df 45% 52%, #ae243f 54%);
+  animation: wr-delivery 1.7s linear infinite;
 }
-
-@keyframes wr-bat-swing {
-  0%, 100% { transform: rotate(-32deg); }
-  40% { transform: rotate(20deg); }
+@keyframes wr-swing {
+  0%, 35%, 100% { transform: rotate(-25deg); }
+  57% { transform: rotate(16deg); }
+  70%, 83% { transform: rotate(64deg); }
 }
-
-@keyframes wr-ball-hit {
-  0% { transform: translate(0, -14px); }
-  40% { transform: translate(20px, 0); }
-  80% { transform: translate(78px, -16px); }
-  100% { transform: translate(0, -14px); }
+@keyframes wr-delivery {
+  0%, 100% { transform: translate(0, -12px); opacity: 0; }
+  12% { opacity: 1; }
+  35% { transform: translate(52px, 19px); }
+  57% { transform: translate(86px, 0); }
+  85% { transform: translate(6px, -40px); opacity: 1; }
+  90% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wr-ball { transform: translateX(65px); }
 }
 
 .modal-backdrop {
