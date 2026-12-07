@@ -4,23 +4,17 @@ import { io, type Socket } from 'socket.io-client';
 
 const TOKEN_KEY = 'wr.mobile.accessToken';
 
+const DEFAULT_API_ORIGIN = 'https://wicketroyale.vercel.app';
+
 /**
- * Resolves the API host automatically from Expo Go's dev server LAN IP
- * so an Android phone on the same Wi-Fi reaches :4000 without manual IP edits.
+ * Connects to the live Wicket Royale Vercel backend by default so Android Expo Go
+ * works from any network without needing a local API server on port 4000.
+ * Set EXPO_PUBLIC_API_URL to override for local development.
  */
 export function getApiOrigin(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
   if (envUrl) return envUrl.replace(/\/$/, '');
-
-  const hostUri =
-    Constants.expoConfig?.hostUri ??
-    (Constants as unknown as { manifest2?: { extra?: { expoGo?: { debuggerHost?: string } } } })
-      .manifest2?.extra?.expoGo?.debuggerHost;
-  if (hostUri) {
-    const host = hostUri.split(':')[0];
-    if (host) return `http://${host}:4000`;
-  }
-  return 'http://10.0.2.2:4000';
+  return DEFAULT_API_ORIGIN;
 }
 
 let cachedToken: string | null = null;
