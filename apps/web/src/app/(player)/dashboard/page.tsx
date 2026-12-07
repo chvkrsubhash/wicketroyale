@@ -8,7 +8,6 @@ import type { CricketCardDTO } from '@wicket-royale/shared-types';
 import { LEVEL_MILESTONES, getRankTierForRating } from '@wicket-royale/game-config';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
 import { StadiumArenaBackground } from '@/components/brand/StadiumArenaBackground';
-import { CricketCard } from '@/components/cards/CricketCard';
 import { BattleSelectionDrawer } from '@/components/lobby/BattleSelectionDrawer';
 import { PlayerProfileModal } from '@/components/lobby/PlayerProfileModal';
 import { RankEmblem } from '@/components/progression/RankEmblem';
@@ -223,7 +222,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* CENTER STAGE: Pre-Match / Available Squad Showcase */}
+        {/* CENTER STAGE: Clean Stadium Pitch (with Active Match Rejoin if in progress) */}
         <div className="relative z-10 flex flex-col items-center gap-gutter-md my-auto py-gutter-md">
           {dash.activeMatch && (
             <div className="w-full max-w-xl p-gutter-md rounded-md bg-light-surface border-2 border-success flex items-center justify-between gap-gutter-md">
@@ -244,23 +243,6 @@ export default function DashboardPage() {
               </button>
             </div>
           )}
-
-          <div className="text-center rounded-md bg-white/95 border-2 border-[#B8860B] px-6 py-2 shadow-md">
-            <span className="text-label-sm font-mono font-bold text-[#9A7009] uppercase tracking-wider">
-              Pre-Match Active Lineup
-            </span>
-            <h1 className="font-headline text-headline-lg text-[#0F172A]">AVAILABLE SQUAD</h1>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-sm w-full">
-            {squadCards?.map((c) => (
-              <CricketCard
-                key={c.id}
-                card={c}
-                onClick={() => router.push('/collection')}
-              />
-            ))}
-          </div>
         </div>
 
         {/* BOTTOM ROW: Bottom-Left Cluster & Bottom-Right Cluster */}
