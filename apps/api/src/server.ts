@@ -14,8 +14,8 @@ async function bootstrap() {
   const server = http.createServer(app);
   setupSocketServer(server);
 
-  server.listen(env.PORT, () => {
-    logger.info(`Wicket Royale API listening on http://localhost:${env.PORT}`);
+  server.listen(env.PORT, '0.0.0.0', () => {
+    logger.info(`Wicket Royale API listening on http://0.0.0.0:${env.PORT}`);
   });
 }
 
