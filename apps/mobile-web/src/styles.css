@@ -138,26 +138,29 @@ html, body, #root {
 
 .wr-cricket {
   position: relative;
-  width: 9rem;
-  height: 4.5rem;
+  width: 10rem;
+  height: 5rem;
   margin: 0 auto .75rem;
-  border-bottom: 2px solid #93aa8a;
+  border-bottom: 3px solid #166534;
 }
-.wr-stumps { position: absolute; bottom: 0; right: 8px; display: flex; gap: 3px; }
-.wr-stumps i { height: 31px; width: 4px; background: #af7943; border-radius: 2px; display: block; }
-.wr-stumps::before { content: ''; position: absolute; inset: -2px 0 auto; height: 3px; background: #785433; }
+.wr-stumps { position: absolute; bottom: 0; right: 10px; display: flex; gap: 4px; }
+.wr-stumps i { height: 34px; width: 5px; background: #d97706; border: 1px solid #78350f; border-radius: 2px; display: block; }
+.wr-stumps::before { content: ''; position: absolute; inset: -3px 0 auto; height: 4px; background: #b8860b; border-radius: 2px; }
 .wr-bat {
-  position: absolute; right: 35px; top: 11px; width: 6px; height: 17px;
-  background: #334155; border-radius: 3px; transform-origin: top;
+  position: absolute; right: 44px; top: 8px; width: 6px; height: 18px;
+  background: #1e293b; border-radius: 3px; transform-origin: top center;
+  display: block;
   animation: wr-swing 1.7s ease-in-out infinite;
 }
 .wr-bat::after {
-  content: ''; position: absolute; top: 15px; left: -3px; width: 12px; height: 35px;
-  background: #d9a25d; border: 1px solid #ad773d; border-radius: 4px;
+  content: ''; position: absolute; top: 16px; left: -3.5px; width: 13px; height: 36px;
+  background: #d9a25d; border: 1.5px solid #92400e; border-radius: 4px;
 }
 .wr-ball {
-  position: absolute; bottom: 20px; left: 0; width: 10px; height: 10px; border-radius: 50%;
+  position: absolute; bottom: 20px; left: 0; width: 12px; height: 12px; border-radius: 50%;
   background: linear-gradient(60deg, #ac233e 43%, #ffe4df 45% 52%, #ae243f 54%);
+  border: 1px solid #7f1d1d;
+  display: block;
   animation: wr-delivery 1.7s linear infinite;
 }
 @keyframes wr-swing {
