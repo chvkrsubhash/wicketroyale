@@ -25,10 +25,10 @@ export function WicketRoyaleLoader({
       ? 'fixed inset-0 z-50 grid place-items-center overflow-auto bg-white p-4 text-center'
       : 'grid place-items-center p-4 text-center'}>
       {opening && (
-        <picture className="absolute inset-0">
+        <picture className="absolute inset-0 animate-[pulse_3s_ease-in-out_infinite]">
           <source media="(min-width: 1024px)" srcSet="/images/loader-desktop.jpg" />
           <source media="(min-width: 640px)" srcSet="/images/loader-tablet.jpg" />
-          <img src="/images/loader-mobile.jpg" alt="" className="h-full w-full object-cover" />
+          <img src="/images/loader-mobile.jpg" alt="" className="h-full w-full object-cover transition-transform duration-1000 scale-100" />
         </picture>
       )}
       <div className={opening

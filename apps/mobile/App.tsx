@@ -1,7 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   ImageBackground,
   Modal,
   SafeAreaView,
@@ -70,6 +71,9 @@ interface MatchStateDTO {
 
 export default function App() {
   const [booting, setBooting] = useState(true);
+  const [openingDone, setOpeningDone] = useState(false);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(1.08)).current;
   const [user, setUser] = useState<AuthUser | null>(null);
   const [dash, setDash] = useState<DashboardDTO | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -102,6 +106,24 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 700,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scaleAnim, {
+        toValue: 1,
+        duration: 2200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    const timer = setTimeout(() => setOpeningDone(true), 2200);
+    return () => clearTimeout(timer);
+  }, [fadeAnim, scaleAnim]);
+
+  useEffect(() => {
     (async () => {
       try {
         const token = await getAccessToken();
@@ -121,10 +143,46 @@ export default function App() {
   }, [loadDashboard]);
 
   useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 700,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scaleAnim, {
+        toValue: 1,
+        duration: 2200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    const timer = setTimeout(() => setOpeningDone(true), 2200);
+    return () => clearTimeout(timer);
+  }, [fadeAnim, scaleAnim]);
+
+  useEffect(() => {
     if (!queuedMode) return;
     const id = setInterval(() => setWaitSec((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, [queuedMode]);
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 700,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scaleAnim, {
+        toValue: 1,
+        duration: 2200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    const timer = setTimeout(() => setOpeningDone(true), 2200);
+    return () => clearTimeout(timer);
+  }, [fadeAnim, scaleAnim]);
 
   useEffect(() => {
     if (!match) return;
@@ -306,19 +364,21 @@ export default function App() {
     }
   }
 
-  if (booting) {
+  if (booting || !openingDone) {
     return (
-      <ImageBackground
-        source={require('./assets/loading-screen.jpg')}
-        resizeMode="cover"
-        style={styles.loaderBg}
-      >
-        <StatusBar style="light" />
-        <View style={styles.loaderBottomCard}>
-          <ActivityIndicator size="small" color="#B8860B" />
-          <Text style={styles.boldDark}>Loading Wicket Royale...</Text>
-        </View>
-      </ImageBackground>
+      <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ scale: scaleAnim }] }}>
+        <ImageBackground
+          source={require('./assets/loading-screen.jpg')}
+          resizeMode="cover"
+          style={styles.loaderBg}
+        >
+          <StatusBar style="light" />
+          <View style={styles.loaderBottomCard}>
+            <ActivityIndicator size="small" color="#B8860B" />
+            <Text style={styles.boldDark}>Loading Wicket Royale...</Text>
+          </View>
+        </ImageBackground>
+      </Animated.View>
     );
   }
 

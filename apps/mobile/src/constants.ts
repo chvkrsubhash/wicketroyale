@@ -70,3 +70,4 @@ export function getClashCommentary(statKey: string, didWin: boolean): string {
   if (entry) return didWin ? entry.win : entry.lose;
   return didWin ? 'You won the stat clash!' : 'Opponent won this round!';
 }
+

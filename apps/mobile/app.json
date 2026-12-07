@@ -6,6 +6,11 @@
     "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/loading-screen.jpg",
+      "resizeMode": "cover",
+      "backgroundColor": "#0B1F3A"
+    },
     "ios": {
       "supportsTablet": true
     },
