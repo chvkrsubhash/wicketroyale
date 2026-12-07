@@ -31,7 +31,11 @@ export default function LoginPage() {
       setUser(res.user);
       setEnteringDashboard(true);
       pushToast('success', `Welcome back, ${res.user.username}!`);
-      router.push('/dashboard');
+      if (res.user.role === 'ADMIN' || res.user.role === 'SUPER_ADMIN') {
+        router.push('/admin');
+      } else {
+        router.push('/dashboard');
+      }
     } catch (err) {
       pushToast('error', (err as Error).message);
       setLoading(false);

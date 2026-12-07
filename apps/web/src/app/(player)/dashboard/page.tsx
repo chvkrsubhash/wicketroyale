@@ -64,6 +64,8 @@ export default function DashboardPage() {
   useEffect(() => {
     if (authChecked && !user) {
       router.replace('/login');
+    } else if (authChecked && user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN')) {
+      router.replace('/admin');
     }
   }, [authChecked, user, router]);
 
