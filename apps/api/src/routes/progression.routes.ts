@@ -960,3 +960,174 @@ progressionRouter.put(
   })
 );
 
+progressionRouter.get(
+  '/announcements',
+  asyncHandler(async (_req, res) => {
+    const items = await AnnouncementModel.find({ active: true })
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .lean();
+    ok(res, items);
+  })
+);
+
+progressionRouter.post(
+  '/admin/tournaments',
+  requireAuth,
+  requireRole('ADMIN', 'SUPER_ADMIN'),
+  asyncHandler(async (req, res) => {
+    const body = (req.body ?? {}) as {
+      title?: string;
+      description?: string;
+      format?: 'TEST' | 'ODI' | 'T20I';
+      deckSize?: number;
+      maxParticipants?: number;
+      rewardCoinsFirst?: number;
+      startsAt?: string;
+    };
+    const title = String(body.title ?? '').trim();
+    if (!title) throw new AppError(400, 'VALIDATION_ERROR', 'Tournament title is required');
+
+    const format = (['TEST', 'ODI', 'T20I'].includes(String(body.format))
+      ? String(body.format)
+      : 'T20I') as 'TEST' | 'ODI' | 'T20I';
+    const deckSize = [5, 10, 15, 20].includes(Number(body.deckSize))
+      ? Number(body.deckSize)
+      : 5;
+    const maxParticipants = Math.min(64, Math.max(2, Number(body.maxParticipants ?? 16)));
+    const rewardCoinsFirst = Math.max(0, Number(body.rewardCoinsFirst ?? 1000));
+    const startsAt = body.startsAt
+      ? new Date(body.startsAt)
+      : new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    const created = await TournamentModel.create({
+      title,
+      description: String(body.description ?? ''),
+      format,
+      deckSize,
+      maxParticipants,
+      rewardCoinsFirst,
+      status: 'REGISTRATION_OPEN',
+      startsAt,
+    });
+
+    await AuditLogModel.create({
+      actorId: req.user!.userId,
+      actorName: req.user!.username,
+      action: 'CREATE_TOURNAMENT',
+      targetType: 'Tournament',
+      targetId: created._id.toString(),
+      details: { title, format, deckSize, rewardCoinsFirst },
+    });
+
+    ok(res, created, 'Tournament created', undefined, 201);
+  })
+);
+
+progressionRouter.post(
+  '/admin/users/:id/gift-card',
+  requireAuth,
+  requireRole('ADMIN', 'SUPER_ADMIN'),
+  asyncHandler(async (req, res) => {
+    const userId = String(req.params.id);
+    const cardId = String(req.body?.cardId ?? '').trim();
+    if (!cardId) throw new AppError(400, 'VALIDATION_ERROR', 'cardId is required');
+
+    const [targetUser, card] = await Promise.all([
+      UserModel.findById(userId).select('_id username').lean(),
+      CardModel.findById(cardId).populate<{ playerId: ICricketPlayer }>('playerId').lean(),
+    ]);
+    if (!targetUser) throw new AppError(404, 'USER_NOT_FOUND', 'Target user not found');
+    if (!card) throw new AppError(404, 'CARD_NOT_FOUND', 'Card not found');
+
+    await UserCollectionModel.findOneAndUpdate(
+      { userId: targetUser._id, cardId: card._id },
+      { $inc: { quantity: 1 } },
+      { upsert: true, new: true }
+    );
+
+    const playerName = card.playerId?.fullName || card.cardName;
+    await NotificationModel.create({
+      userId: targetUser._id,
+      category: 'GIFT_CARD',
+      title: '🎁 Admin Card Gift!',
+      body: `You received ${playerName} (${card.format} • ${card.rarity}) from Wicket Royale Admin!`,
+    });
+
+    await AuditLogModel.create({
+      actorId: req.user!.userId,
+      actorName: req.user!.username,
+      action: 'GIFT_CARD',
+      targetType: 'User',
+      targetId: userId,
+      details: { cardId, playerName, rarity: card.rarity, format: card.format },
+    });
+
+    ok(res, { username: targetUser.username, cardName: playerName }, 'Card gifted to user');
+  })
+);
+
+progressionRouter.post(
+  '/admin/notifications',
+  requireAuth,
+  requireRole('ADMIN', 'SUPER_ADMIN'),
+  asyncHandler(async (req, res) => {
+    const { userId, title, body, category } = (req.body ?? {}) as {
+      userId?: string;
+      title?: string;
+      body?: string;
+      category?: string;
+    };
+    const cleanTitle = String(title ?? '').trim();
+    const cleanBody = String(body ?? '').trim();
+    if (!cleanTitle || !cleanBody) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Message title and body are required');
+    }
+
+    if (!userId || userId === 'ALL') {
+      const users = await UserModel.find({ status: 'ACTIVE' }).select('_id').lean();
+      if (users.length > 0) {
+        await NotificationModel.insertMany(
+          users.map((u) => ({
+            userId: u._id,
+            category: category || 'ADMIN_MESSAGE',
+            title: cleanTitle,
+            body: cleanBody,
+          }))
+        );
+      }
+      await AuditLogModel.create({
+        actorId: req.user!.userId,
+        actorName: req.user!.username,
+        action: 'BROADCAST_INBOX_MESSAGE',
+        targetType: 'Notification',
+        targetId: 'ALL',
+        details: { title: cleanTitle, recipients: users.length },
+      });
+      ok(res, { sentCount: users.length }, `Inbox message sent to ${users.length} users`, undefined, 201);
+      return;
+    }
+
+    const target = await UserModel.findById(userId).select('_id username').lean();
+    if (!target) throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
+
+    const created = await NotificationModel.create({
+      userId: target._id,
+      category: category || 'ADMIN_MESSAGE',
+      title: cleanTitle,
+      body: cleanBody,
+    });
+
+    await AuditLogModel.create({
+      actorId: req.user!.userId,
+      actorName: req.user!.username,
+      action: 'SEND_INBOX_MESSAGE',
+      targetType: 'User',
+      targetId: userId,
+      details: { title: cleanTitle },
+    });
+
+    ok(res, created, `Inbox message sent to ${target.username}`, undefined, 201);
+  })
+);
+

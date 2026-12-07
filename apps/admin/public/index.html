@@ -284,6 +284,144 @@
           </table>
         </div>
       </div>
+
+      <!-- Admin Content Creation & Rewards -->
+      <div class="grid-2">
+        <!-- Create Tournament -->
+        <div class="card card-gold">
+          <h2 style="margin:0 0 10px;font-size:16px;font-weight:900;">🏆 Create Tournament</h2>
+          <form onsubmit="createTournament(event)" style="display:grid;gap:10px;">
+            <div>
+              <label for="t-title">Tournament Title</label>
+              <input id="t-title" required placeholder="Season 4 Premier Cup" />
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="t-format">Format</label>
+                <select id="t-format">
+                  <option value="T20I">T20I</option>
+                  <option value="ODI">ODI</option>
+                  <option value="TEST">TEST</option>
+                </select>
+              </div>
+              <div>
+                <label for="t-deck">Deck Size</label>
+                <select id="t-deck">
+                  <option value="5">5 Cards</option>
+                  <option value="10">10 Cards</option>
+                  <option value="15">15 Cards</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="t-max">Max Players</label>
+                <input id="t-max" type="number" value="16" min="2" max="64" />
+              </div>
+              <div>
+                <label for="t-reward">1st Place Coins</label>
+                <input id="t-reward" type="number" value="1000" min="0" />
+              </div>
+            </div>
+            <button type="submit" class="btn-gold">Create Tournament</button>
+          </form>
+        </div>
+
+        <!-- Create Cricket Player -->
+        <div class="card">
+          <h2 style="margin:0 0 10px;font-size:16px;font-weight:900;">🏏 Create New Player</h2>
+          <form onsubmit="createPlayer(event)" style="display:grid;gap:10px;">
+            <div class="grid-2">
+              <div>
+                <label for="p-code">Player Code</label>
+                <input id="p-code" required placeholder="WR_IND_099" />
+              </div>
+              <div>
+                <label for="p-role">Role</label>
+                <select id="p-role">
+                  <option value="BATSMAN">BATSMAN</option>
+                  <option value="BOWLER">BOWLER</option>
+                  <option value="ALL_ROUNDER">ALL_ROUNDER</option>
+                  <option value="WICKETKEEPER">WICKETKEEPER</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="p-name">Full Name</label>
+                <input id="p-name" required placeholder="Shubman Gill" />
+              </div>
+              <div>
+                <label for="p-display">Display Name</label>
+                <input id="p-display" required placeholder="S. Gill" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="p-country">Country</label>
+                <input id="p-country" required value="India" />
+              </div>
+              <div>
+                <label for="p-cc">Country Code</label>
+                <input id="p-cc" required value="IND" maxlength="3" />
+              </div>
+            </div>
+            <button type="submit" class="btn-green">Create Player</button>
+          </form>
+        </div>
+
+        <!-- Create Banner / Announcement -->
+        <div class="card">
+          <h2 style="margin:0 0 10px;font-size:16px;font-weight:900;">📢 Create Banner / Announcement</h2>
+          <form onsubmit="createBanner(event)" style="display:grid;gap:10px;">
+            <div>
+              <label for="b-title">Banner Title</label>
+              <input id="b-title" required placeholder="Weekend Double Coins Event!" />
+            </div>
+            <div>
+              <label for="b-msg">Banner Message</label>
+              <textarea id="b-msg" rows="3" required placeholder="Win Ranked matches this weekend for 2x Royale Coins!"></textarea>
+            </div>
+            <button type="submit" class="btn-gold">Publish Banner</button>
+          </form>
+        </div>
+
+        <!-- Gift Card & Send Inbox Message -->
+        <div class="card card-gold">
+          <h2 style="margin:0 0 10px;font-size:16px;font-weight:900;">🎁 Gift Card &amp; ✉️ Send Inbox Message</h2>
+          <form onsubmit="giftCardToUser(event)" style="display:grid;gap:8px;padding-bottom:14px;border-bottom:1px solid #cbd5e1;margin-bottom:14px;">
+            <div class="grid-2">
+              <div>
+                <label for="g-user">Select User</label>
+                <select id="g-user" required></select>
+              </div>
+              <div>
+                <label for="g-card">Select Card</label>
+                <select id="g-card" required></select>
+              </div>
+            </div>
+            <button type="submit" class="btn-gold">🎁 Gift Card to User</button>
+          </form>
+
+          <form onsubmit="sendInboxMessage(event)" style="display:grid;gap:8px;">
+            <div>
+              <label for="n-user">Recipient</label>
+              <select id="n-user">
+                <option value="ALL">All Active Users (Broadcast)</option>
+              </select>
+            </div>
+            <div>
+              <label for="n-title">Inbox Title</label>
+              <input id="n-title" required placeholder="Welcome Gift / Admin Notice" />
+            </div>
+            <div>
+              <label for="n-body">Message</label>
+              <textarea id="n-body" rows="2" required placeholder="Write your inbox message..."></textarea>
+            </div>
+            <button type="submit" class="btn-green">✉️ Send Inbox Message</button>
+          </form>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -463,6 +601,119 @@
           <td><button type="button" onclick="toggleUserStatus('${u._id}', '${nextStatus}')">${btnLabel}</button></td>
         </tr>`;
       }).join('');
+
+      const userOptions = (users || []).map((u) => `<option value="${u._id}">${u.username} (${u.email || u.role})</option>`).join('');
+      document.getElementById('g-user').innerHTML = userOptions;
+      document.getElementById('n-user').innerHTML = '<option value="ALL">All Active Users (Broadcast)</option>' + userOptions;
+    }
+
+    async function loadCards() {
+      const cards = await api('/cards?limit=100');
+      document.getElementById('g-card').innerHTML = (cards || [])
+        .map((c) => `<option value="${c.id}">${c.playerName} (${c.format} • ${c.rarity} • OVR ${c.overallRating})</option>`)
+        .join('');
+    }
+
+    async function createTournament(e) {
+      e.preventDefault();
+      try {
+        await api('/admin/tournaments', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('t-title').value,
+            format: document.getElementById('t-format').value,
+            deckSize: Number(document.getElementById('t-deck').value),
+            maxParticipants: Number(document.getElementById('t-max').value),
+            rewardCoinsFirst: Number(document.getElementById('t-reward').value),
+          }),
+        });
+        document.getElementById('t-title').value = '';
+        showToast('Tournament created!');
+        await loadOverview();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function createPlayer(e) {
+      e.preventDefault();
+      try {
+        await api('/admin/players', {
+          method: 'POST',
+          body: JSON.stringify({
+            playerCode: document.getElementById('p-code').value.trim(),
+            fullName: document.getElementById('p-name').value.trim(),
+            displayName: document.getElementById('p-display').value.trim(),
+            country: document.getElementById('p-country').value.trim(),
+            countryCode: document.getElementById('p-cc').value.trim().toUpperCase(),
+            role: document.getElementById('p-role').value,
+            careerStartYear: 2018,
+          }),
+        });
+        document.getElementById('p-code').value = '';
+        document.getElementById('p-name').value = '';
+        document.getElementById('p-display').value = '';
+        showToast('Cricket player created!');
+        await loadOverview();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function createBanner(e) {
+      e.preventDefault();
+      try {
+        await api('/admin/announcements', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('b-title').value,
+            message: document.getElementById('b-msg').value,
+          }),
+        });
+        document.getElementById('b-title').value = '';
+        document.getElementById('b-msg').value = '';
+        showToast('Banner / announcement published!');
+        await loadOverview();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function giftCardToUser(e) {
+      e.preventDefault();
+      try {
+        const userId = document.getElementById('g-user').value;
+        const cardId = document.getElementById('g-card').value;
+        const res = await api('/admin/users/' + userId + '/gift-card', {
+          method: 'POST',
+          body: JSON.stringify({ cardId }),
+        });
+        showToast('Gifted ' + res.cardName + ' to ' + res.username + '!');
+        await loadOverview();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function sendInboxMessage(e) {
+      e.preventDefault();
+      try {
+        const userId = document.getElementById('n-user').value;
+        await api('/admin/notifications', {
+          method: 'POST',
+          body: JSON.stringify({
+            userId,
+            title: document.getElementById('n-title').value,
+            body: document.getElementById('n-body').value,
+          }),
+        });
+        document.getElementById('n-title').value = '';
+        document.getElementById('n-body').value = '';
+        showToast('Inbox message sent!');
+        await loadOverview();
+      } catch (err) {
+        showError(err.message);
+      }
     }
 
     async function bootAdmin(user) {
@@ -471,7 +722,7 @@
       document.getElementById('admin-header-actions').classList.remove('hidden');
       document.getElementById('admin-user-label').textContent = user.username + ' (' + user.role + ')';
 
-      const [maint] = await Promise.all([api('/maintenance'), loadOverview(), loadUsers()]);
+      const [maint] = await Promise.all([api('/maintenance'), loadOverview(), loadUsers(), loadCards()]);
       renderMaintUI(maint);
     }
 
