@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { AppShell } from '@/components/layout/AppShell';
+import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
 import { apiFetch } from '@/lib/api';
 
 interface LeaderboardRow {
@@ -46,7 +47,7 @@ export default function LeaderboardPage() {
             {isLoading ? (
               <tr>
                 <td colSpan={6} className="px-gutter-lg py-gutter-xl text-center text-secondary-text">
-                  Loading leaderboard...
+                  <WicketRoyaleLoader fullScreen={false} message="Loading leaderboard…" />
                 </td>
               </tr>
             ) : (

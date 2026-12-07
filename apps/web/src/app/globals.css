@@ -2,6 +2,95 @@
 @tailwind components;
 @tailwind utilities;
 
+.wr-rotate { display: none; }
+@media (any-pointer: coarse) and (orientation: portrait) {
+  .wr-app { display: none; }
+  .wr-rotate {
+    display: grid;
+    position: fixed;
+    inset: 0;
+    place-items: center;
+    padding: 24px;
+    background: #1e293be8;
+    color: #0f172a;
+    text-align: center;
+  }
+}
+.wr-rotate-card {
+  width: min(24rem, 100%);
+  padding: 2rem 1.5rem;
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 16px 40px #0003;
+}
+.wr-cricket {
+  position: relative;
+  width: 9rem;
+  height: 4.5rem;
+  margin: 0 auto .75rem;
+  border-bottom: 2px solid #93aa8a;
+}
+.wr-stumps { position: absolute; bottom: 0; right: 8px; display: flex; gap: 3px; }
+.wr-stumps i { height: 31px; width: 4px; background: #af7943; border-radius: 2px; }
+.wr-stumps::before { content: ''; position: absolute; inset: -2px 0 auto; height: 3px; background: #785433; }
+.wr-bat {
+  position: absolute; right: 35px; top: 11px; width: 6px; height: 17px;
+  background: #334155; border-radius: 3px; transform-origin: top;
+  animation: wr-swing 1.7s ease-in-out infinite;
+}
+.wr-bat::after {
+  content: ''; position: absolute; top: 15px; left: -3px; width: 12px; height: 35px;
+  background: #d9a25d; border: 1px solid #ad773d; border-radius: 4px;
+}
+.wr-ball {
+  position: absolute; bottom: 20px; left: 0; width: 10px; height: 10px; border-radius: 50%;
+  background: linear-gradient(60deg, #ac233e 43%, #ffe4df 45% 52%, #ae243f 54%);
+  animation: wr-delivery 1.7s linear infinite;
+}
+@keyframes wr-swing {
+  0%, 35%, 100% { transform: rotate(-25deg); }
+  57% { transform: rotate(16deg); }
+  70%, 83% { transform: rotate(64deg); }
+}
+@keyframes wr-delivery {
+  0%, 100% { transform: translate(0, -12px); opacity: 0; }
+  12% { opacity: 1; }
+  35% { transform: translate(52px, 19px); }
+  57% { transform: translate(86px, 0); }
+  85% { transform: translate(6px, -40px); opacity: 1; }
+  90% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wr-ball { transform: translateX(65px); }
+}
+
+.wr-error-card {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(24rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: white;
+  color: #0f172a;
+  box-shadow: 0 12px 48px #0f172a33;
+}
+.wr-error-card::backdrop { background: rgb(15 23 42 / 58%); }
+.wr-error-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: .75rem;
+  border-radius: 50%;
+  color: #991b1b;
+  background: #fee2e2;
+  font-weight: 800;
+}
+
 @layer base {
   html,
   body {

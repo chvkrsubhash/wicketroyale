@@ -42,7 +42,14 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
-        <Providers>{children}</Providers>
+        <div className="wr-rotate">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="rotate-title" aria-describedby="rotate-help" className="wr-rotate-card">
+            <span aria-hidden="true" className="material-symbols-outlined text-5xl text-royal-gold">screen_rotation</span>
+            <h1 id="rotate-title" className="mt-4 font-headline text-2xl font-bold">Rotate your device</h1>
+            <p id="rotate-help" className="mt-2 text-sm text-slate-600">Turn your screen sideways to use Wicket Royale.</p>
+          </div>
+        </div>
+        <div className="wr-app"><Providers>{children}</Providers></div>
       </body>
     </html>
   );

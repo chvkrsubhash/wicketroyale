@@ -1,15 +1,21 @@
 'use client';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
-import { apiFetch } from '@/lib/api';
+import { ApiClientError, apiFetch } from '@/lib/api';
+import { ErrorCard } from './ErrorCard';
 import { useAppStore, type AuthUser } from '@/store/useAppStore';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        queryCache: new QueryCache({
+          onError: (error, query) => {
+            if (!query.meta?.hasRetryCard) useAppStore.getState().pushToast('error', error.message);
+          },
+        }),
         defaultOptions: {
           queries: {
             staleTime: 15_000,
@@ -21,31 +27,54 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   const authChecked = useAppStore((s) => s.authChecked);
   const setUser = useAppStore((s) => s.setUser);
-  const setAuthChecked = useAppStore((s) => s.setAuthChecked);
   const toasts = useAppStore((s) => s.toasts);
   const dismissToast = useAppStore((s) => s.dismissToast);
+  const errorToast = toasts.find((t) => t.type === 'error');
   const [startupError, setStartupError] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const started = useRef(false);
 
   const checkAuth = useCallback(() => {
     setStartupError(null);
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-    apiFetch<{ user: AuthUser }>('/auth/me')
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    apiFetch<{ user: AuthUser }>('/auth/me', { signal: controller.signal })
       .then((res) => setUser(res.user))
       .catch((err) => {
         // 401 UNAUTHORIZED simply means not logged in; network errors show retry
         if (err?.status === 401) {
           setUser(null);
-          setAuthChecked(true);
         } else {
-          setUser(null);
-          setAuthChecked(true);
+          setOpening(false);
+          setStartupError(controller.signal.aborted
+            ? 'The server took too long to respond. Check your connection and try again.'
+            : err.message || 'Check your connection and try again.');
         }
-      });
-  }, [setUser, setAuthChecked]);
+      }).finally(() => window.clearTimeout(timeout));
+  }, [setUser]);
 
   useEffect(() => {
+    const report = (event: PromiseRejectionEvent) => {
+      if (event.reason instanceof ApiClientError) {
+        useAppStore.getState().pushToast('error', event.reason.message);
+      }
+    };
+    window.addEventListener('unhandledrejection', report);
+    return () => window.removeEventListener('unhandledrejection', report);
+  }, []);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    try {
+      setOpening(!sessionStorage.getItem('wr.launchShown'));
+      sessionStorage.setItem('wr.launchShown', '1');
+    } catch {
+      setOpening(true);
+    }
     checkAuth();
   }, [checkAuth]);
 
@@ -53,6 +82,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       {!authChecked ? (
         <WicketRoyaleLoader
+          opening={opening}
           message="Starting Wicket Royale..."
           subMessage="Verifying session and connecting to stadium servers"
           error={startupError}
@@ -61,18 +91,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
       ) : (
         children
       )}
-      {/* Toast Notifications */}
+      {errorToast && <ErrorCard key={errorToast.id} message={errorToast.message} onAction={() => dismissToast(errorToast.id)} />}
       <div
         aria-live="polite"
         className="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
       >
-        {toasts.map((t) => (
+        {toasts.filter((t) => t.type !== 'error').map((t) => (
           <div
             key={t.id}
             className={`pointer-events-auto p-gutter-md rounded-md border flex items-center justify-between gap-gutter-sm text-body-sm font-medium shadow-lg ${
-              t.type === 'error'
-                ? 'bg-dark-surface-container-low border-error-crimson text-dark-error'
-                : t.type === 'success'
+              t.type === 'success'
                 ? 'bg-stadium-green border-success text-primary-text'
                 : 'bg-dark-surface-container-low border-royal-gold text-primary-text'
             }`}

@@ -26,6 +26,7 @@ export default function CollectionPage() {
   const [selectedCard, setSelectedCard] = useState<CollectionCard | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
+    meta: { hasRetryCard: true },
     queryKey: ['collection'],
     queryFn: () => apiFetchWithMeta<CollectionCard[]>('/collection'),
   });

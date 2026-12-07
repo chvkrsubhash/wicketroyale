@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import type { CricketCardDTO } from '@wicket-royale/shared-types';
 import { AnimatedLogo } from '@/components/brand/AnimatedLogo';
+import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
 import { CricketCard } from '@/components/cards/CricketCard';
 import { apiFetch } from '@/lib/api';
 import { useAppStore, type AuthUser } from '@/store/useAppStore';
@@ -31,7 +32,7 @@ export default function LandingPage() {
     queryFn: () => apiFetch<LeaderboardRow[]>('/leaderboard?limit=5'),
   });
 
-  const { data: showcaseCards } = useQuery({
+  const { data: showcaseCards, isLoading: loadingCards } = useQuery({
     queryKey: ['landing-showcase-cards'],
     queryFn: () => apiFetch<CricketCardDTO[]>('/cards?limit=3'),
   });
@@ -202,7 +203,9 @@ export default function LandingPage() {
                   showcaseCards.map((c) => <CricketCard key={c.id} card={c} />)
                 ) : (
                   <div className="sm:col-span-3 p-gutter-xl rounded-md border border-light-outline-variant text-center text-secondary-text">
-                    Loading verified international player cards...
+                    {loadingCards
+                      ? <WicketRoyaleLoader fullScreen={false} message="Loading player cards…" />
+                      : 'No player cards available.'}
                   </div>
                 )}
               </div>

@@ -59,6 +59,7 @@ export default function DashboardPage() {
 
   const { data: dash, isLoading, error, refetch } = useQuery({
     queryKey: ['dashboard'],
+    meta: { hasRetryCard: true },
     enabled: Boolean(user),
     queryFn: async () => {
       const d = await apiFetch<DashboardData>('/users/me/dashboard');
