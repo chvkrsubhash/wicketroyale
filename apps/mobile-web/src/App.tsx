@@ -205,14 +205,20 @@ export default function App() {
   const [rankedModeType, setRankedModeType] = useState<'SOLO' | 'TEAMS'>('SOLO');
 
   const [profileOpen, setProfileOpen] = useState(false);
-  const [profileTab, setProfileTab] = useState<'PROFILE' | 'STATS' | 'SETTINGS'>('PROFILE');
-  const [achievements, setAchievements] = useState<{ _id: string; title: string; progress: number; targetCount: number; completed: boolean }[]>([]);
+  const [profileTab, setProfileTab] = useState<'PROFILE' | 'STATS' | 'TEAMS' | 'SOCIAL' | 'INBOX' | 'SETTINGS'>('PROFILE');
+  const [achievements, setAchievements] = useState<{ _id: string; title: string; description?: string; rewardCoins?: number; progress: number; targetCount: number; completed: boolean }[]>([]);
+  const [friends, setFriends] = useState<{ _id: string; username: string; level: number }[]>([]);
+  const [inbox, setInbox] = useState<{ _id: string; title: string; body: string }[]>([]);
   const [levelModalLvl, setLevelModalLvl] = useState<number | null>(null);
 
   const [leaguesOpen, setLeaguesOpen] = useState(false);
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [packsOpen, setPacksOpen] = useState(false);
   const [tournamentsOpen, setTournamentsOpen] = useState(false);
+  const [deckBuilderOpen, setDeckBuilderOpen] = useState(false);
+  const [decks, setDecks] = useState<{ _id: string; name: string; format: string; cardIds: string[] }[]>([]);
+  const [newDeckName, setNewDeckName] = useState('My Mobile Squad');
+  const [selectedDeckIds, setSelectedDeckIds] = useState<string[]>([]);
   const [collection, setCollection] = useState<CardDTO[]>([]);
   const [packs, setPacks] = useState<{ _id: string; name: string; priceCoins: number }[]>([]);
   const [tournaments, setTournaments] = useState<{ _id: string; name: string; status: string; entryFeeCoins: number }[]>([]);
@@ -772,6 +778,22 @@ export default function App() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button
+              onClick={async () => {
+                const [d, c] = await Promise.all([
+                  apiFetch<{ _id: string; name: string; format: string; cardIds: string[] }[]>('/decks').catch(() => []),
+                  apiFetch<CardDTO[]>('/collection').catch(() => []),
+                ]);
+                setDecks(d);
+                setCollection(c);
+                setSelectedDeckIds(c.slice(0, 5).map((x) => x.id));
+                setDeckBuilderOpen(true);
+              }}
+              className="hud-card"
+              style={{ padding: '7px 10px', cursor: 'pointer', fontSize: 11, fontWeight: 800 }}
+            >
+              🗂️ Deck Builder
+            </button>
             <button onClick={() => notify('Tactical Potions: Win streaks grant bonus Coins & XP!')} className="quick-circle" style={{ border: '2px solid #0284c7' }}>
               <span>🧪</span>
               <span>Potions</span>
@@ -856,12 +878,36 @@ export default function App() {
       {/* Player Profile Modal */}
       {profileOpen && (
         <div className="modal-backdrop" onClick={() => setProfileOpen(false)}>
-          <div className="hud-card-gold" style={{ width: 'min(480px, 100%)', maxHeight: '86dvh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#f8fafc', borderBottom: '1px solid #cbd5e1' }}>
-              <div style={{ display: 'flex', gap: 4 }}>
-                {(['PROFILE', 'STATS', 'SETTINGS'] as const).map((t) => (
-                  <button key={t} onClick={() => setProfileTab(t)} className="btn" style={{ padding: '4px 8px', fontSize: 10, background: profileTab === t ? '#fcd34d' : '#fff', borderColor: profileTab === t ? '#b8860b' : '#cbd5e1' }}>
-                    {t === 'PROFILE' ? 'My Profile' : t === 'STATS' ? 'Stats & Achievements' : 'Settings'}
+          <div className="hud-card-gold" style={{ width: 'min(540px, 100%)', maxHeight: '88dvh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: '#f8fafc', borderBottom: '1px solid #cbd5e1', gap: 4, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                {(
+                  [
+                    ['PROFILE', 'My Profile'],
+                    ['STATS', 'Stats & Achievements'],
+                    ['TEAMS', 'Teams'],
+                    ['SOCIAL', 'Social'],
+                    ['INBOX', 'Inbox'],
+                    ['SETTINGS', 'Settings'],
+                  ] as const
+                ).map(([t, lbl]) => (
+                  <button
+                    key={t}
+                    onClick={async () => {
+                      setProfileTab(t);
+                      if (t === 'SOCIAL' && friends.length === 0) {
+                        const f = await apiFetch<{ friends: { _id: string; username: string; level: number }[] }>('/friends').catch(() => ({ friends: [] }));
+                        setFriends(f.friends || []);
+                      }
+                      if (t === 'INBOX' && inbox.length === 0) {
+                        const n = await apiFetch<{ _id: string; title: string; body: string }[]>('/notifications').catch(() => []);
+                        setInbox(n);
+                      }
+                    }}
+                    className="btn"
+                    style={{ padding: '4px 7px', fontSize: 10, background: profileTab === t ? '#fcd34d' : '#fff', borderColor: profileTab === t ? '#b8860b' : '#cbd5e1' }}
+                  >
+                    {lbl}
                   </button>
                 ))}
               </div>
@@ -871,18 +917,26 @@ export default function App() {
               {profileTab === 'PROFILE' && (
                 <>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
-                    <div className="hud-card" style={{ padding: 6 }}><div style={{ fontSize: 9, color: '#b8860b', fontWeight: 800 }}>T20</div><div style={{ fontSize: 11, fontWeight: 900 }}>Wins: {dash.wins}</div></div>
-                    <div className="hud-card" style={{ padding: 6 }}><div style={{ fontSize: 9, color: '#0284c7', fontWeight: 800 }}>ODI</div><div style={{ fontSize: 11, fontWeight: 900 }}>Matches: {dash.totalMatches}</div></div>
-                    <div className="hud-card" style={{ padding: 6 }}><div style={{ fontSize: 9, color: '#166534', fontWeight: 800 }}>TEST</div><div style={{ fontSize: 11, fontWeight: 900 }}>Win: {dash.winRate}%</div></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div style={{ fontSize: 9, color: '#b8860b', fontWeight: 800 }}>T20I Format</div><div style={{ fontSize: 11, fontWeight: 900 }}>Wins: {dash.wins}</div></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div style={{ fontSize: 9, color: '#0284c7', fontWeight: 800 }}>ODI Format</div><div style={{ fontSize: 11, fontWeight: 900 }}>Matches: {dash.totalMatches}</div></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div style={{ fontSize: 9, color: '#166534', fontWeight: 800 }}>Test Format</div><div style={{ fontSize: 11, fontWeight: 900 }}>Win Rate: {dash.winRate}%</div></div>
                   </div>
-                  <div className="hud-card" style={{ padding: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <div className="hud-card" style={{ padding: 10, display: 'grid', gap: 6 }}>
                       <div style={{ fontWeight: 900, fontSize: 14 }}>{dash.username} (LVL {dash.level})</div>
-                      <div style={{ fontSize: 11, color: '#334155' }}>Cards: {dash.collectionOwned}/{dash.collectionTotal}</div>
+                      <div style={{ fontSize: 11, color: '#334155' }}>Achievements • {dash.collectionOwned}/{dash.collectionTotal} Cards</div>
+                      <div style={{ fontSize: 11, fontWeight: 800 }}>Matches Won in Arena: <span style={{ color: '#b8860b' }}>{dash.wins}</span></div>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: 11, fontWeight: 900, color: '#b8860b' }}>{league.name}</div>
-                      <div style={{ fontSize: 11, fontWeight: 800 }}>🏆 {dash.rating}</div>
+                    <div className="hud-card" style={{ padding: 10, display: 'grid', gap: 4, fontSize: 11 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <strong>Team Name: Royal Strikers</strong>
+                        <span style={{ color: '#166534', fontWeight: 800, cursor: 'pointer', fontSize: 10 }} onClick={() => { setProfileOpen(false); setLeaguesOpen(true); }}>
+                          View Ranked Leagues →
+                        </span>
+                      </div>
+                      <div>Ranked Trophy: <strong style={{ color: '#b8860b' }}>{dash.rating}</strong></div>
+                      <div>Ranked Standings: <strong>{league.name}</strong></div>
+                      <div>All-Time Best: <strong>{dash.rating}</strong> • Streak: <strong>{dash.currentStreak} Wins</strong></div>
                     </div>
                   </div>
                 </>
@@ -891,7 +945,7 @@ export default function App() {
                 <div style={{ display: 'grid', gap: 8 }}>
                   <div className="hud-card" style={{ padding: 10 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800 }}>
-                      <span>Level {dash.level} Progression</span>
+                      <span>Level {dash.level} Progression (Total XP: {dash.xp})</span>
                       <span>{dash.xp} / {lvlProg.nextXp} XP</span>
                     </div>
                     <div style={{ height: 8, background: '#e2e8f0', borderRadius: 99, margin: '6px 0', overflow: 'hidden' }}>
@@ -903,29 +957,79 @@ export default function App() {
                         const claimed = (dash.claimedLevelRewards ?? []).includes(m.level);
                         return (
                           <div key={m.level} className="hud-card" style={{ minWidth: 120, padding: 6, fontSize: 10, background: claimed ? '#ecfdf5' : unlocked ? '#fef9e7' : '#f8fafc' }}>
-                            <strong>Lvl {m.level} ({m.xp} XP)</strong>
+                            <strong>Lvl {m.level - 1} → {m.level} ({m.xp} XP)</strong>
                             <div style={{ color: '#334155', margin: '3px 0' }}>{m.label}</div>
-                            {unlocked && !claimed && (
-                              <button className="btn btn-green" style={{ padding: '2px 6px', fontSize: 9 }} onClick={() => setLevelModalLvl(m.level)}>Claim</button>
+                            {claimed ? (
+                              <span style={{ color: '#166534', fontWeight: 800 }}>Claimed</span>
+                            ) : unlocked ? (
+                              <button className="btn btn-green" style={{ padding: '2px 6px', fontSize: 9 }} onClick={() => setLevelModalLvl(m.level)}>Claim Reward</button>
+                            ) : (
+                              <span style={{ color: '#64748b' }}>Locked</span>
                             )}
                           </div>
                         );
                       })}
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                    <div className="hud-card" style={{ padding: 7 }}><div style={{ fontSize: 10, color: '#334155' }}>Wins / Losses</div><strong>{dash.wins} / {dash.losses}</strong></div>
-                    <div className="hud-card" style={{ padding: 7 }}><div style={{ fontSize: 10, color: '#334155' }}>Streak / Best</div><strong>{dash.currentStreak} / {dash.bestStreak}</strong></div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5, fontSize: 10 }}>
+                    <div className="hud-card" style={{ padding: 6 }}><div>Total Matches</div><strong>{dash.totalMatches}</strong></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div>Wins</div><strong>{dash.wins}</strong></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div>Losses</div><strong>{dash.losses}</strong></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div>Win Rate</div><strong>{dash.winRate}%</strong></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div>Current Streak</div><strong>{dash.currentStreak}</strong></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div>Best Streak</div><strong>{dash.bestStreak}</strong></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div>Ranked Rating</div><strong>{dash.rating}</strong></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div>Royale Coins</div><strong>{dash.coins}</strong></div>
                   </div>
                   {achievements.length > 0 && (
                     <div style={{ display: 'grid', gap: 4 }}>
-                      {achievements.slice(0, 4).map((a) => (
-                        <div key={a._id} className="hud-card" style={{ padding: 6, display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
-                          <strong>{a.title}</strong>
-                          <span>{a.progress}/{a.targetCount}</span>
+                      {achievements.map((a) => (
+                        <div key={a._id} className="hud-card" style={{ padding: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
+                          <div>
+                            <strong>{a.title}</strong>
+                            {a.description && <div style={{ fontSize: 10, color: '#334155' }}>{a.description}</div>}
+                          </div>
+                          <div style={{ textAlign: 'right', fontWeight: 800 }}>
+                            {a.rewardCoins ? <div style={{ color: '#b8860b' }}>+{a.rewardCoins}</div> : null}
+                            <div>{a.progress}/{a.targetCount}</div>
+                          </div>
                         </div>
                       ))}
                     </div>
+                  )}
+                </div>
+              )}
+              {profileTab === 'TEAMS' && (
+                <div className="hud-card" style={{ padding: 10, fontSize: 12 }}>
+                  <strong>Royal Strikers</strong>
+                  <div style={{ color: '#334155', marginTop: 4 }}>Active Squad Tier: {league.name} • {dash.rating} Trophies</div>
+                </div>
+              )}
+              {profileTab === 'SOCIAL' && (
+                <div style={{ display: 'grid', gap: 5 }}>
+                  {friends.length === 0 ? (
+                    <div className="hud-card" style={{ padding: 10, fontSize: 12, color: '#334155' }}>No friends added yet.</div>
+                  ) : (
+                    friends.map((f) => (
+                      <div key={f._id} className="hud-card" style={{ padding: 8, display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                        <strong>{f.username}</strong>
+                        <span>LVL {f.level}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+              {profileTab === 'INBOX' && (
+                <div style={{ display: 'grid', gap: 5 }}>
+                  {inbox.length === 0 ? (
+                    <div className="hud-card" style={{ padding: 10, fontSize: 12, color: '#334155' }}>No notifications in inbox.</div>
+                  ) : (
+                    inbox.map((n) => (
+                      <div key={n._id} className="hud-card" style={{ padding: 8, fontSize: 12 }}>
+                        <strong>{n.title}</strong>
+                        <div style={{ fontSize: 11, color: '#334155' }}>{n.body}</div>
+                      </div>
+                    ))
                   )}
                 </div>
               )}
@@ -988,11 +1092,94 @@ export default function App() {
               <div style={{ fontSize: 12, color: '#334155' }}>No active tournaments right now.</div>
             ) : (
               tournaments.map((t) => (
-                <div key={t._id} className="hud-card" style={{ padding: 8, marginBottom: 6, fontSize: 12 }}>
-                  <strong>{t.name}</strong> • {t.status} ({t.entryFeeCoins} 🪙)
+                <div key={t._id} className="hud-card" style={{ padding: 8, marginBottom: 6, fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <strong>{t.name}</strong>
+                    <div style={{ fontSize: 10, color: '#334155' }}>{t.status} • Entry: {t.entryFeeCoins} 🪙</div>
+                  </div>
+                  <button
+                    className="btn btn-gold"
+                    style={{ fontSize: 10, padding: '4px 8px' }}
+                    onClick={async () => {
+                      try {
+                        await apiFetch(`/tournaments/${t._id}/join`, { method: 'POST' });
+                        notify(`Joined ${t.name}!`);
+                        void loadDash();
+                      } catch (err) {
+                        setErrorMsg(err instanceof Error ? err.message : 'Unable to join tournament');
+                      }
+                    }}
+                  >
+                    Join
+                  </button>
                 </div>
               ))
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Deck Builder Modal */}
+      {deckBuilderOpen && (
+        <div className="modal-backdrop" onClick={() => setDeckBuilderOpen(false)}>
+          <div className="hud-card-gold" style={{ width: 'min(420px, 100%)', maxHeight: '84dvh', overflowY: 'auto', padding: 14, display: 'grid', gap: 8 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <strong>🗂️ Deck Builder ({selectedDeckIds.length} Selected)</strong>
+              <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b' }} onClick={() => setDeckBuilderOpen(false)}>✕</span>
+            </div>
+            {decks.length > 0 && (
+              <div style={{ display: 'grid', gap: 4 }}>
+                <div style={{ fontSize: 11, fontWeight: 800 }}>Saved Decks:</div>
+                {decks.map((d) => (
+                  <div key={d._id} className="hud-card" style={{ padding: 6, fontSize: 11, display: 'flex', justifyContent: 'space-between' }}>
+                    <strong>{d.name} ({d.format})</strong>
+                    <span>{d.cardIds.length} Cards</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input value={newDeckName} onChange={(e) => setNewDeckName(e.target.value)} placeholder="Deck Name" style={{ flex: 1, padding: 6, borderRadius: 6, border: '1px solid #94a3b8', fontSize: 12 }} />
+              <button
+                className="btn btn-green"
+                style={{ fontSize: 11 }}
+                onClick={async () => {
+                  try {
+                    await apiFetch('/decks', {
+                      method: 'POST',
+                      body: JSON.stringify({ name: newDeckName, format, cardIds: selectedDeckIds }),
+                    });
+                    notify('Deck saved!');
+                    const d = await apiFetch<{ _id: string; name: string; format: string; cardIds: string[] }[]>('/decks').catch(() => []);
+                    setDecks(d);
+                  } catch (err) {
+                    setErrorMsg(err instanceof Error ? err.message : 'Select at least 5 cards to save deck');
+                  }
+                }}
+              >
+                Save Deck
+              </button>
+            </div>
+            <div style={{ display: 'grid', gap: 4 }}>
+              {collection.map((c) => {
+                const picked = selectedDeckIds.includes(c.id);
+                return (
+                  <div
+                    key={c.id}
+                    onClick={() =>
+                      setSelectedDeckIds((prev) =>
+                        prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id]
+                      )
+                    }
+                    className="hud-card"
+                    style={{ padding: 6, fontSize: 11, display: 'flex', justifyContent: 'space-between', cursor: 'pointer', background: picked ? '#ecfdf5' : '#fff', borderColor: picked ? '#166534' : '#cbd5e1' }}
+                  >
+                    <span><strong>{c.playerName}</strong> ({c.format} • {c.rarity})</span>
+                    <span>{picked ? '✓ In Deck' : '+ Add'}</span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
