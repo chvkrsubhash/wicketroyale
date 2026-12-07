@@ -854,3 +854,109 @@ progressionRouter.put(
   })
 );
 
+const DEFAULT_MAINTENANCE = {
+  enabled: false,
+  endsAt: null as string | null,
+  title: 'Scheduled Stadium & Pitch Maintenance',
+  gameNews:
+    'Season 4 Ranked Leagues are live! Climb from Gully League to Legends and unlock milestone Coins, Rare & Epic cards.',
+  updateInfo:
+    'Latest Update: 5-card starter squad balance, card-difference Ranked Trophy scoring, live cricket clash commentary, and redesigned stadium arena.',
+  cricketDataNote:
+    'Fresh T20I, ODI, and Test player stats synced across published Wicket Royale cards.',
+};
+
+progressionRouter.get(
+  '/maintenance',
+  asyncHandler(async (_req, res) => {
+    const [cfg, recentCards] = await Promise.all([
+      GameConfigurationModel.findOne({ key: 'MAINTENANCE_MODE' }).lean(),
+      CardModel.find({ published: true, archived: false })
+        .sort({ updatedAt: -1 })
+        .limit(6)
+        .populate<{ playerId: { fullName: string; countryCode: string; role: string } }>('playerId')
+        .lean(),
+    ]);
+
+    const val = (cfg?.value ?? {}) as Partial<typeof DEFAULT_MAINTENANCE>;
+    const recentCricketData = recentCards
+      .filter((c) => c.playerId)
+      .map((c) => ({
+        id: c._id.toString(),
+        playerName: c.playerId.fullName,
+        countryCode: c.playerId.countryCode,
+        role: c.playerId.role,
+        format: c.format,
+        rarity: c.rarity,
+        overallRating: c.overallRating,
+        matches: c.stats?.matches ?? null,
+        runs: c.stats?.runs ?? null,
+        wickets: c.stats?.wickets ?? null,
+        battingAverage: c.stats?.battingAverage ?? null,
+        bowlingAverage: c.stats?.bowlingAverage ?? null,
+      }));
+
+    ok(res, {
+      enabled: Boolean(val.enabled),
+      endsAt: val.endsAt ?? null,
+      title: val.title || DEFAULT_MAINTENANCE.title,
+      gameNews: val.gameNews || DEFAULT_MAINTENANCE.gameNews,
+      updateInfo: val.updateInfo || DEFAULT_MAINTENANCE.updateInfo,
+      cricketDataNote: val.cricketDataNote || DEFAULT_MAINTENANCE.cricketDataNote,
+      recentCricketData,
+    });
+  })
+);
+
+progressionRouter.put(
+  '/admin/maintenance',
+  requireAuth,
+  requireRole('ADMIN', 'SUPER_ADMIN'),
+  asyncHandler(async (req, res) => {
+    const body = (req.body ?? {}) as {
+      enabled?: boolean;
+      durationMinutes?: number;
+      endsAt?: string | null;
+      title?: string;
+      gameNews?: string;
+      updateInfo?: string;
+      cricketDataNote?: string;
+    };
+
+    const enabled = Boolean(body.enabled);
+    const durationMinutes = Number(body.durationMinutes ?? 30);
+    const endsAt = enabled
+      ? body.endsAt ||
+        (durationMinutes > 0
+          ? new Date(Date.now() + durationMinutes * 60_000).toISOString()
+          : null)
+      : null;
+
+    const value = {
+      enabled,
+      endsAt,
+      title: String(body.title || DEFAULT_MAINTENANCE.title),
+      gameNews: String(body.gameNews || DEFAULT_MAINTENANCE.gameNews),
+      updateInfo: String(body.updateInfo || DEFAULT_MAINTENANCE.updateInfo),
+      cricketDataNote: String(body.cricketDataNote || DEFAULT_MAINTENANCE.cricketDataNote),
+    };
+
+    const updated = await GameConfigurationModel.findOneAndUpdate(
+      { key: 'MAINTENANCE_MODE' },
+      { $set: { value, updatedBy: req.user!.username } },
+      { new: true, upsert: true }
+    );
+
+    await AuditLogModel.create({
+      actorId: req.user!.userId,
+      actorName: req.user!.username,
+      action: enabled ? 'ENABLE_MAINTENANCE_MODE' : 'DISABLE_MAINTENANCE_MODE',
+      targetType: 'GameConfiguration',
+      targetId: 'MAINTENANCE_MODE',
+      details: value,
+    });
+
+    ok(res, updated.value, enabled ? 'Maintenance mode enabled' : 'Maintenance mode disabled');
+  })
+);
+

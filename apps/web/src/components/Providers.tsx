@@ -1,7 +1,9 @@
 'use client';
 
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MaintenanceScreen, type MaintenanceStateDTO } from '@/components/brand/MaintenanceScreen';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
 import { ApiClientError, apiFetch } from '@/lib/api';
 import { ErrorCard } from './ErrorCard';
@@ -25,6 +27,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       })
   );
 
+  const pathname = usePathname();
+  const user = useAppStore((s) => s.user);
   const authChecked = useAppStore((s) => s.authChecked);
   const setUser = useAppStore((s) => s.setUser);
   const toasts = useAppStore((s) => s.toasts);
@@ -32,7 +36,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const errorToast = toasts.find((t) => t.type === 'error');
   const [startupError, setStartupError] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
+  const [maintenance, setMaintenance] = useState<MaintenanceStateDTO | null>(null);
   const started = useRef(false);
+
+  const fetchMaintenance = useCallback(() => {
+    apiFetch<MaintenanceStateDTO>('/maintenance')
+      .then((res) => setMaintenance(res))
+      .catch(() => {});
+  }, []);
 
   const checkAuth = useCallback(() => {
     setStartupError(null);
@@ -76,7 +87,18 @@ export function Providers({ children }: { children: React.ReactNode }) {
       setOpening(true);
     }
     checkAuth();
-  }, [checkAuth]);
+    fetchMaintenance();
+    const id = window.setInterval(fetchMaintenance, 15_000);
+    return () => window.clearInterval(id);
+  }, [checkAuth, fetchMaintenance]);
+
+  const isAdminUser = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  const isExemptRoute =
+    pathname?.startsWith('/admin') ||
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/maintenance';
+  const showMaintenanceGate = Boolean(maintenance?.enabled && !isAdminUser && !isExemptRoute);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -88,6 +110,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
           error={startupError}
           onRetry={checkAuth}
         />
+      ) : showMaintenanceGate && maintenance ? (
+        <MaintenanceScreen data={maintenance} onRefresh={fetchMaintenance} />
       ) : (
         children
       )}
