@@ -12,6 +12,7 @@ interface AuthUser {
 }
 
 interface DashboardDTO {
+  isGuest: boolean;
   username: string;
   level: number;
   xp: number;
@@ -19,12 +20,17 @@ interface DashboardDTO {
   rating: number;
   rankTier: string;
   wins: number;
+  losses: number;
+  winRate: number;
+  currentStreak: number;
   totalMatches: number;
   collectionOwned: number;
+  collectionTotal: number;
 }
 
 interface CardDTO {
   id: string;
+  serialCode?: string;
   playerName: string;
   countryCode: string;
   format: string;
@@ -43,8 +49,8 @@ interface MatchStateDTO {
   tossCompleted: boolean;
   prizePileCount: number;
   winnerId: string | null;
-  you: { userId: string; username: string; deckCount: number; wonCount: number };
-  opponent: { userId: string; username: string; deckCount: number; wonCount: number };
+  you: { userId: string; username: string; deckCount: number; wonCount: number; rating: number };
+  opponent: { userId: string; username: string; deckCount: number; wonCount: number; rating: number };
   yourCurrentCard: CardDTO | null;
   revealedOpponentCard: CardDTO | null;
   lastRoundResult: {
@@ -88,11 +94,27 @@ function getLeague(rating: number) {
   return RANK_LEAGUES.find((t) => rating >= t.min && (t.max === null || rating <= t.max)) ?? RANK_LEAGUES[0];
 }
 
+function StadiumPitchBackdrop() {
+  return (
+    <>
+      <div className="stadium-stripes" aria-hidden="true" />
+      <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" className="stadium-svg" aria-hidden="true">
+        <ellipse cx="600" cy="370" rx="545" ry="315" fill="none" stroke="#FFFFFF" strokeWidth="5" strokeDasharray="14 8" opacity="0.75" />
+        <ellipse cx="600" cy="370" rx="330" ry="195" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeDasharray="10 10" opacity="0.6" />
+        <rect x="535" y="230" width="130" height="280" rx="10" fill="#E7D3A7" stroke="#B8860B" strokeWidth="3" opacity="0.92" />
+        <line x1="520" y1="265" x2="680" y2="265" stroke="#FFFFFF" strokeWidth="3" />
+        <line x1="520" y1="475" x2="680" y2="475" stroke="#FFFFFF" strokeWidth="3" />
+      </svg>
+    </>
+  );
+}
+
 export default function App() {
   const [opening, setOpening] = useState(true);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [dash, setDash] = useState<DashboardDTO | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [authMode, setAuthMode] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
   const [identifier, setIdentifier] = useState('');
@@ -101,6 +123,13 @@ export default function App() {
   const [busy, setBusy] = useState(false);
 
   const [battleOpen, setBattleOpen] = useState(false);
+  const [battleTab, setBattleTab] = useState<'MULTIPLAYER' | 'SINGLE_PLAYER' | 'PRACTICE'>('MULTIPLAYER');
+  const [format, setFormat] = useState<'T20I' | 'ODI' | 'TEST'>('T20I');
+  const [deckSize, setDeckSize] = useState<5 | 10 | 15>(5);
+  const [rankedModeType, setRankedModeType] = useState<'SOLO' | 'TEAMS'>('SOLO');
+
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<'PROFILE' | 'STATS' | 'SETTINGS'>('PROFILE');
   const [leaguesOpen, setLeaguesOpen] = useState(false);
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [packsOpen, setPacksOpen] = useState(false);
@@ -111,13 +140,18 @@ export default function App() {
   const [waitSec, setWaitSec] = useState(0);
   const [match, setMatch] = useState<MatchStateDTO | null>(null);
 
+  const notify = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 2600);
+  };
+
   const loadDash = useCallback(async () => {
     const d = await apiFetch<DashboardDTO>('/users/me/dashboard');
     setDash(d);
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => setOpening(false), 2300);
+    const t = setTimeout(() => setOpening(false), 2200);
     (async () => {
       try {
         if (getToken()) {
@@ -196,14 +230,15 @@ export default function App() {
     setUser(null);
     setDash(null);
     setMatch(null);
+    setProfileOpen(false);
   }
 
-  async function startPractice() {
+  async function startAI(isTutorial = false) {
     setBattleOpen(false);
     try {
       const m = await apiFetch<MatchStateDTO>('/matches/practice', {
         method: 'POST',
-        body: JSON.stringify({ format: 'T20I', deckSize: 5, difficulty: 'MEDIUM' }),
+        body: JSON.stringify({ format, deckSize: isTutorial ? 5 : deckSize, difficulty: isTutorial ? 'EASY' : 'MEDIUM', isTutorial }),
       });
       setMatch(m);
     } catch (err) {
@@ -223,7 +258,7 @@ export default function App() {
       setMatch(state);
     };
     sock.on('matchmaking:found', onFound);
-    sock.emit('matchmaking:join', { mode, format: 'T20I', deckSize: 5 }, (ack?: { ok: boolean; error?: string }) => {
+    sock.emit('matchmaking:join', { mode, format, deckSize }, (ack?: { ok: boolean; error?: string }) => {
       if (ack && !ack.ok) {
         setQueuedMode(null);
         setErrorMsg(ack.error || 'Unable to join queue');
@@ -259,9 +294,9 @@ export default function App() {
   }
 
   const errorModal = errorMsg && (
-    <div className="error-backdrop" onClick={() => setErrorMsg(null)}>
+    <div className="modal-backdrop" style={{ zIndex: 100 }} onClick={() => setErrorMsg(null)}>
       <div className="error-rect" onClick={(e) => e.stopPropagation()}>
-        <div style={{ fontWeight: 900, color: '#991b1b', fontSize: 18, marginBottom: 6 }}>! Notice</div>
+        <div style={{ fontWeight: 900, color: '#991b1b', fontSize: 17, marginBottom: 6 }}>! Notice</div>
         <p style={{ fontSize: 13, margin: '0 0 14px' }}>{errorMsg}</p>
         <button className="btn btn-red" onClick={() => setErrorMsg(null)}>Dismiss</button>
       </div>
@@ -271,13 +306,9 @@ export default function App() {
   if (opening) {
     return (
       <div className="opening-screen">
-        <img
-          src="/images/wicket-royale-logo.jpg"
-          alt="Wicket Royale"
-          style={{ width: 74, height: 74, borderRadius: 14, border: '2px solid #b8860b', objectFit: 'cover' }}
-        />
-        <div className="card-panel" style={{ padding: '10px 18px', fontWeight: 900, fontSize: 13 }}>
-          Loading Wicket Royale Mobile...
+        <img src="/images/wicket-royale-logo.jpg" alt="Wicket Royale" style={{ width: 68, height: 68, borderRadius: 12, border: '2px solid #b8860b', objectFit: 'cover' }} />
+        <div className="hud-card-gold" style={{ padding: '8px 16px', fontWeight: 900, fontSize: 12 }}>
+          Loading Wicket Royale...
         </div>
       </div>
     );
@@ -285,50 +316,27 @@ export default function App() {
 
   if (!user || !dash) {
     return (
-      <div className="stadium-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-        <form onSubmit={handleAuth} className="card-panel" style={{ width: 'min(360px, 100%)', padding: 18, display: 'grid', gap: 10 }}>
+      <div className="stadium-wrap" style={{ justifyContent: 'center', alignItems: 'center', padding: 14 }}>
+        <StadiumPitchBackdrop />
+        <form onSubmit={handleAuth} className="hud-card-gold" style={{ position: 'relative', zIndex: 10, width: 'min(340px, 100%)', padding: 16, display: 'grid', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img src="/images/wicket-royale-logo.jpg" alt="" style={{ width: 42, height: 42, borderRadius: 8, border: '1.5px solid #b8860b' }} />
+            <img src="/images/wicket-royale-logo.jpg" alt="" style={{ width: 40, height: 40, borderRadius: 8, border: '1.5px solid #b8860b' }} />
             <div>
-              <div style={{ fontWeight: 900, fontSize: 16 }}>WICKET ROYALE MOBILE</div>
-              <div style={{ fontSize: 12, color: '#334155' }}>{authMode === 'LOGIN' ? 'Sign in to play' : 'Register (5 Starter Cards)'}</div>
+              <div style={{ fontWeight: 900, fontSize: 15 }}>WICKET ROYALE</div>
+              <div style={{ fontSize: 11, color: '#334155' }}>{authMode === 'LOGIN' ? 'Sign in to enter arena' : 'Create account (5 Starter Cards)'}</div>
             </div>
           </div>
-
-          <input
-            placeholder={authMode === 'LOGIN' ? 'Email or Username' : 'Username'}
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            required
-            style={{ padding: 10, borderRadius: 6, border: '1px solid #94a3b8' }}
-          />
+          <input placeholder={authMode === 'LOGIN' ? 'Email or Username' : 'Username'} value={identifier} onChange={(e) => setIdentifier(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #94a3b8', fontSize: 13 }} />
           {authMode === 'REGISTER' && (
-            <input
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              style={{ padding: 10, borderRadius: 6, border: '1px solid #94a3b8' }}
-            />
+            <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #94a3b8', fontSize: 13 }} />
           )}
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            style={{ padding: 10, borderRadius: 6, border: '1px solid #94a3b8' }}
-          />
-          <button type="submit" disabled={busy} className="btn btn-gold">
-            {busy ? 'Please wait...' : authMode === 'LOGIN' ? 'Sign In' : 'Create Account'}
-          </button>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800 }}>
+          <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #94a3b8', fontSize: 13 }} />
+          <button type="submit" disabled={busy} className="btn btn-gold">{busy ? 'Please wait...' : authMode === 'LOGIN' ? 'Sign In' : 'Create Account'}</button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800 }}>
             <span style={{ color: '#166534', cursor: 'pointer' }} onClick={() => setAuthMode(authMode === 'LOGIN' ? 'REGISTER' : 'LOGIN')}>
               {authMode === 'LOGIN' ? 'Create Account' : 'Back to Sign In'}
             </span>
-            <span style={{ color: '#166534', cursor: 'pointer' }} onClick={handleGuest}>
-              Play as Guest →
-            </span>
+            <span style={{ color: '#166534', cursor: 'pointer' }} onClick={handleGuest}>Play as Guest →</span>
           </div>
         </form>
         {errorModal}
@@ -338,26 +346,21 @@ export default function App() {
 
   if (queuedMode) {
     return (
-      <div className="stadium-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-        <div className="card-panel" style={{ padding: 20, textAlign: 'center', width: 'min(340px, 100%)' }}>
+      <div className="stadium-wrap" style={{ justifyContent: 'center', alignItems: 'center', padding: 14 }}>
+        <StadiumPitchBackdrop />
+        <div className="hud-card-gold" style={{ position: 'relative', zIndex: 10, padding: 18, textAlign: 'center', width: 'min(320px, 100%)' }}>
           <div className="wr-cricket">
             <span className="wr-stumps"><i /><i /><i /></span>
             <span className="wr-bat" />
             <span className="wr-ball" />
           </div>
-          <div style={{ fontWeight: 900, fontSize: 16 }}>
-            {queuedMode === 'RANKED' ? 'Searching Ranked Match...' : 'Searching Regular Match...'}
+          <div style={{ fontWeight: 900, fontSize: 15 }}>
+            {queuedMode === 'RANKED' ? 'Searching Ranked Opponent...' : 'Searching Regular Opponent...'}
           </div>
-          <div style={{ fontSize: 12, color: '#334155', margin: '4px 0 12px' }}>
-            Elapsed: {waitSec}s • T20I • 5 Cards
+          <div style={{ fontSize: 11, color: '#334155', margin: '4px 0 10px' }}>
+            Elapsed: {waitSec}s • {format === 'T20I' ? 'T20' : format} • {deckSize} Cards
           </div>
-          <button
-            className="btn btn-red"
-            onClick={() => {
-              getMobileSocket().emit('matchmaking:cancel');
-              setQueuedMode(null);
-            }}
-          >
+          <button className="btn btn-red" onClick={() => { getMobileSocket().emit('matchmaking:cancel'); setQueuedMode(null); }}>
             Cancel Queue
           </button>
         </div>
@@ -372,50 +375,54 @@ export default function App() {
     const roundRes = match.lastRoundResult;
 
     return (
-      <div className="stadium-bg" style={{ paddingBottom: 14 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', gap: 6 }}>
-          <div className="card-panel" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
+      <div className="stadium-wrap" style={{ paddingBottom: 12 }}>
+        <StadiumPitchBackdrop />
+        <div style={{ position: 'relative', zIndex: 10, display: 'flex', justifyContent: 'space-between', padding: '6px 8px', gap: 6 }}>
+          <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
             {match.you.username}: {match.you.deckCount + match.you.wonCount}
           </div>
-          <div className="card-panel" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 900 }}>
-            R{match.roundNumber} • Prize {match.prizePileCount}
+          <div className="hud-card-gold" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 900 }}>
+            Round {match.roundNumber} • Prize {match.prizePileCount}
           </div>
-          <div className="card-panel" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
+          <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
             {match.opponent.username}: {match.opponent.deckCount + match.opponent.wonCount}
           </div>
         </div>
 
         {roundRes && (
-          <div className="card-panel" style={{ margin: '0 8px 6px', padding: '6px 10px', textAlign: 'center', fontSize: 12, fontWeight: 800, background: '#fef9e7' }}>
+          <div className="hud-card-gold" style={{ position: 'relative', zIndex: 10, margin: '0 8px 6px', padding: '5px 8px', textAlign: 'center', fontSize: 11, fontWeight: 800, background: '#fef9e7' }}>
             {roundRes.winnerId === match.you.userId
-              ? `${COMMENTARY[roundRes.selectedStat]?.win || 'Round Won!'} (+${roundRes.cardsTransferred})`
+              ? `${COMMENTARY[roundRes.selectedStat]?.win || 'Round Won!'} (+${roundRes.cardsTransferred} Cards)`
               : roundRes.outcome === 'TIE'
-              ? `Round Tied! Prize: ${match.prizePileCount}`
-              : COMMENTARY[roundRes.selectedStat]?.lose || 'Round Lost'}
+              ? `Round Tied! Prize Pile: ${match.prizePileCount}`
+              : COMMENTARY[roundRes.selectedStat]?.lose || 'Round Lost to Opponent'}
           </div>
         )}
 
         {isDone ? (
-          <div className="card-panel" style={{ margin: '20px auto', width: 'min(340px, 92%)', padding: 18, textAlign: 'center' }}>
-            <h2 style={{ margin: '0 0 10px', fontSize: 20 }}>
+          <div className="hud-card-gold" style={{ position: 'relative', zIndex: 10, margin: '20px auto', width: 'min(320px, 92%)', padding: 16, textAlign: 'center' }}>
+            <h2 style={{ margin: '0 0 10px', fontSize: 18 }}>
               {match.winnerId === match.you.userId ? '🏆 MATCH VICTORY!' : match.winnerId === null ? '🤝 DRAW' : 'MATCH DEFEAT'}
             </h2>
-            <button className="btn btn-gold" onClick={() => { setMatch(null); void loadDash(); }}>
-              Return to Lobby
-            </button>
+            <button className="btn btn-gold" onClick={() => { setMatch(null); void loadDash(); }}>Return to Lobby</button>
           </div>
         ) : (
           <div className="battle-grid">
             {/* Compact Your Card */}
             {match.yourCurrentCard && (
-              <div className="card-panel" style={{ padding: 8 }}>
-                <div style={{ fontSize: 12, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {match.yourCurrentCard.playerName}
+              <div className="hud-card-gold" style={{ padding: 7 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                  <img src={match.yourCurrentCard.artworkUrl || '/images/wicket-royale-logo.jpg'} alt="" style={{ width: 34, height: 42, borderRadius: 4, objectFit: 'cover', border: '1px solid #b8860b' }} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 11, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {match.yourCurrentCard.playerName}
+                    </div>
+                    <div style={{ fontSize: 9, color: '#334155', fontWeight: 700 }}>
+                      OVR {match.yourCurrentCard.overallRating} • {match.yourCurrentCard.rarity}
+                    </div>
+                  </div>
                 </div>
-                <div style={{ fontSize: 10, color: '#334155', marginBottom: 6 }}>
-                  OVR {match.yourCurrentCard.overallRating} • {match.yourCurrentCard.rarity}
-                </div>
-                <div style={{ display: 'grid', gap: 4 }}>
+                <div style={{ display: 'grid', gap: 3 }}>
                   {ARENA_STATS.map((st) => {
                     const val = match.yourCurrentCard?.stats?.[st.key];
                     return (
@@ -423,17 +430,7 @@ export default function App() {
                         key={st.key}
                         disabled={!isYourTurn || val === null || val === undefined}
                         onClick={() => void playStat(st.key)}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          padding: '4px 6px',
-                          fontSize: 11,
-                          fontWeight: 800,
-                          borderRadius: 4,
-                          border: '1px solid #166534',
-                          background: isYourTurn ? '#f0fdf4' : '#f1f5f9',
-                          color: '#0f172a',
-                        }}
+                        style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 6px', fontSize: 10, fontWeight: 800, borderRadius: 4, border: '1px solid #166534', background: isYourTurn ? '#f0fdf4' : '#f1f5f9', color: '#0f172a', cursor: 'pointer' }}
                       >
                         <span>{st.label}</span>
                         <span>{val ?? 'N/A'}</span>
@@ -445,24 +442,23 @@ export default function App() {
             )}
 
             {/* Center VS */}
-            <div className="card-panel" style={{ padding: 8, textAlign: 'center' }}>
-              <div style={{ fontWeight: 900, fontSize: 15, color: '#b8860b' }}>VS</div>
-              <div style={{ fontSize: 11, fontWeight: 800, marginTop: 4 }}>
-                {isYourTurn ? 'Your Turn!' : 'Opponent...'}
-              </div>
+            <div className="hud-card" style={{ padding: 8, textAlign: 'center' }}>
+              <div style={{ fontWeight: 900, fontSize: 14, color: '#b8860b' }}>VS</div>
+              <div style={{ fontSize: 10, fontWeight: 800, marginTop: 4 }}>{isYourTurn ? 'Your Turn!' : 'Opponent...'}</div>
             </div>
 
             {/* Compact Opponent Card */}
-            <div className="card-panel" style={{ padding: 8, textAlign: 'center' }}>
+            <div className="hud-card" style={{ padding: 7, textAlign: 'center' }}>
               {match.revealedOpponentCard ? (
-                <>
-                  <div style={{ fontSize: 12, fontWeight: 900 }}>{match.revealedOpponentCard.playerName}</div>
+                <div style={{ padding: '10px 2px' }}>
+                  <div style={{ fontSize: 11, fontWeight: 900 }}>{match.revealedOpponentCard.playerName}</div>
                   <div style={{ fontSize: 10, color: '#334155' }}>OVR {match.revealedOpponentCard.overallRating}</div>
-                </>
+                </div>
               ) : (
-                <div style={{ padding: '26px 4px' }}>
-                  <img src="/images/wicket-royale-logo.jpg" alt="" style={{ width: 40, height: 40, borderRadius: 8 }} />
-                  <div style={{ fontSize: 11, fontWeight: 800, marginTop: 6 }}>Hidden Card</div>
+                <div style={{ padding: '24px 4px' }}>
+                  <img src="/images/wicket-royale-logo.jpg" alt="" style={{ width: 38, height: 38, borderRadius: 6, border: '1px solid #b8860b' }} />
+                  <div style={{ fontSize: 10, fontWeight: 900, color: '#b8860b', marginTop: 4 }}>WICKET ROYALE</div>
+                  <div style={{ fontSize: 9, color: '#334155' }}>HIDDEN CARD</div>
                 </div>
               )}
             </div>
@@ -470,11 +466,11 @@ export default function App() {
         )}
 
         {!match.tossCompleted && !isDone && (
-          <div className="error-backdrop">
-            <div className="card-panel" style={{ width: 'min(320px, 100%)', padding: 18, textAlign: 'center' }}>
-              <h3 style={{ margin: '0 0 6px' }}>🪙 Coin Toss</h3>
-              <p style={{ fontSize: 12, color: '#334155', margin: '0 0 12px' }}>Call Heads or Tails to begin!</p>
-              <div style={{ display: 'flex', gap: 10 }}>
+          <div className="modal-backdrop">
+            <div className="hud-card-gold" style={{ width: 'min(300px, 100%)', padding: 16, textAlign: 'center' }}>
+              <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>🪙 Coin Toss</h3>
+              <p style={{ fontSize: 11, color: '#334155', margin: '0 0 10px' }}>Call Heads or Tails to decide who picks first!</p>
+              <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn btn-gold" style={{ flex: 1 }} onClick={() => void submitToss('HEADS')}>HEADS</button>
                 <button className="btn btn-green" style={{ flex: 1 }} onClick={() => void submitToss('TAILS')}>TAILS</button>
               </div>
@@ -489,85 +485,240 @@ export default function App() {
   const league = getLeague(dash.rating);
 
   return (
-    <div className="stadium-bg" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-        <div style={{ display: 'grid', gap: 6 }}>
-          <div className="card-panel" style={{ padding: '6px 12px', fontWeight: 900, fontSize: 13 }}>
-            LVL {dash.level} • {dash.username}
-          </div>
-          <button
-            className="card-panel"
-            onClick={() => setLeaguesOpen(true)}
-            style={{ padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 800, fontSize: 12 }}
-          >
-            <img src={`/images/ranks/${league.slug}.png`} alt="" style={{ width: 24, height: 24, objectFit: 'contain' }} />
-            <span>{league.name} • {dash.rating}</span>
-          </button>
-        </div>
+    <div className="stadium-wrap">
+      <StadiumPitchBackdrop />
 
-        <div style={{ display: 'grid', gap: 6, justifyItems: 'end' }}>
-          <div className="card-panel" style={{ padding: '6px 12px', fontWeight: 900, fontSize: 13 }}>
-            🪙 {dash.coins} Coins • 🏆 {dash.rating}
+      {/* Clash-Style Main Lobby HUD (Compact Mobile Scale) */}
+      <section className="hud-frame">
+        {/* TOP ROW: Top-Left Cluster & Top-Right Cluster */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
+          {/* Top-Left Vertical Stack */}
+          <div style={{ display: 'grid', gap: 5 }}>
+            <button onClick={() => setProfileOpen(true)} className="hud-card-gold" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 10px 5px 6px', cursor: 'pointer', textAlign: 'left' }}>
+              <div style={{ position: 'relative', width: 32, height: 32, borderRadius: 6, background: '#dcfce7', border: '1.5px solid #166534', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 12 }}>
+                {dash.username.slice(0, 2).toUpperCase()}
+                <span style={{ position: 'absolute', bottom: -4, right: -4, background: '#fcd34d', border: '1px solid #b8860b', borderRadius: 4, padding: '0 3px', fontSize: 9, fontWeight: 900 }}>
+                  {dash.level}
+                </span>
+              </div>
+              <div>
+                <div style={{ fontWeight: 900, fontSize: 12 }}>{dash.username}</div>
+                <div style={{ fontSize: 10, color: '#0284c7', fontWeight: 700 }}>View Player Profile →</div>
+              </div>
+            </button>
+
+            <button onClick={() => setLeaguesOpen(true)} className="hud-card" style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '4px 9px', cursor: 'pointer', textAlign: 'left' }}>
+              <img src={`/images/ranks/${league.slug}.png`} alt="" style={{ width: 24, height: 24, objectFit: 'contain' }} />
+              <div>
+                <div style={{ fontSize: 9, color: '#334155', fontWeight: 700, textTransform: 'uppercase' }}>Ranked League</div>
+                <div style={{ fontSize: 11, fontWeight: 900, color: '#b8860b' }}>{league.name} • {dash.rating}</div>
+              </div>
+            </button>
           </div>
-          <div style={{ display: 'flex', gap: 6 }}>
+
+          {/* Top-Right Cluster: Coins & Rating + Shop & Packs */}
+          <div style={{ display: 'grid', gap: 5, justifyItems: 'end' }}>
+            <div style={{ display: 'flex', gap: 5 }}>
+              <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 900 }}>
+                🪙 {dash.coins} <span style={{ fontSize: 9, color: '#334155' }}>Coins</span>
+              </div>
+              <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 900 }}>
+                🏆 {dash.rating} <span style={{ fontSize: 9, color: '#334155' }}>Rating</span>
+              </div>
+            </div>
             <button
               className="btn btn-gold"
+              style={{ padding: '5px 12px', fontSize: 11 }}
               onClick={async () => {
                 const p = await apiFetch<{ _id: string; name: string; priceCoins: number }[]>('/packs').catch(() => []);
                 setPacks(p);
                 setPacksOpen(true);
               }}
             >
-              Shop & Packs
+              🛒 Shop &amp; Packs
+            </button>
+          </div>
+        </div>
+
+        {/* BOTTOM ROW: Bottom-Left Battle + Daily Pass & Bottom-Right Quick-Slots */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button onClick={() => setBattleOpen(true)} className="btn btn-gold" style={{ padding: '9px 16px', textAlign: 'left', boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>
+              <div style={{ fontSize: 15, fontWeight: 900 }}>⚔️ BATTLE</div>
+              <div style={{ fontSize: 9, fontWeight: 700 }}>Regular &amp; Ranked</div>
             </button>
             <button
-              className="btn btn-green"
+              onClick={async () => {
+                try {
+                  const res = await apiFetch<{ coinsAwarded: number }>('/rewards/daily-claim', { method: 'POST' });
+                  notify(`Claimed +${res.coinsAwarded} Royale Coins!`);
+                  void loadDash();
+                } catch (err) {
+                  setErrorMsg(err instanceof Error ? err.message : 'Already claimed today');
+                }
+              }}
+              className="hud-card"
+              style={{ padding: '6px 9px', cursor: 'pointer', fontSize: 10, fontWeight: 800, textAlign: 'center' }}
+            >
+              <div>📅</div>
+              <div>Daily Pass</div>
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button onClick={() => notify('Tactical Potions: Win streaks grant bonus Coins & XP!')} className="quick-circle" style={{ border: '2px solid #0284c7' }}>
+              <span>🧪</span>
+              <span>Potions</span>
+            </button>
+            <button
               onClick={async () => {
                 const c = await apiFetch<CardDTO[]>('/collection').catch(() => []);
                 setCollection(c);
                 setCollectionOpen(true);
               }}
+              className="quick-circle"
+              style={{ border: '2px solid #b8860b' }}
             >
-              Cards ({dash.collectionOwned})
+              <span>🃏</span>
+              <span>Cards</span>
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8 }}>
-        <button className="btn btn-gold" style={{ fontSize: 16, padding: '12px 20px' }} onClick={() => setBattleOpen(true)}>
-          ⚔️ BATTLE (5 Cards)
-        </button>
-        <button className="btn" onClick={logout}>Sign Out</button>
-      </div>
-
+      {/* Battle Selection Drawer */}
       {battleOpen && (
-        <div className="error-backdrop" onClick={() => setBattleOpen(false)}>
-          <div className="card-panel" style={{ width: 'min(360px, 100%)', padding: 18, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong>Select Battle Mode</strong>
-              <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b' }} onClick={() => setBattleOpen(false)}>✕</span>
+        <div className="modal-backdrop" onClick={() => setBattleOpen(false)}>
+          <div className="hud-card-gold" style={{ width: 'min(520px, 100%)', overflow: 'hidden' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#f8fafc', borderBottom: '1px solid #cbd5e1' }}>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {(['MULTIPLAYER', 'SINGLE_PLAYER', 'PRACTICE'] as const).map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setBattleTab(t)}
+                    className="btn"
+                    style={{ padding: '4px 8px', fontSize: 10, background: battleTab === t ? '#fcd34d' : '#fff', borderColor: battleTab === t ? '#b8860b' : '#cbd5e1' }}
+                  >
+                    {t === 'MULTIPLAYER' ? 'Multiplayer' : t === 'SINGLE_PLAYER' ? 'Single Player' : 'Practice'}
+                  </button>
+                ))}
+              </div>
+              <button className="btn btn-red" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => setBattleOpen(false)}>✕</button>
             </div>
-            <button className="btn btn-green" onClick={() => startQueue('QUICK_PLAY')}>Regular Battle (Find Match)</button>
-            <button className="btn btn-gold" onClick={() => startQueue('RANKED')}>Ranked Battle ({league.name})</button>
-            <button className="btn" onClick={() => void startPractice()}>Practice vs AI (5 Cards)</button>
+
+            <div style={{ padding: 12, display: 'grid', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {(['T20I', 'ODI', 'TEST'] as const).map((fmt) => (
+                    <button key={fmt} onClick={() => setFormat(fmt)} className="btn" style={{ padding: '3px 7px', fontSize: 10, background: format === fmt ? '#fcd34d' : '#fff', borderColor: format === fmt ? '#b8860b' : '#cbd5e1' }}>
+                      {fmt === 'T20I' ? 'T20' : fmt}
+                    </button>
+                  ))}
+                </div>
+                <select value={deckSize} onChange={(e) => setDeckSize(Number(e.target.value) as 5 | 10 | 15)} style={{ padding: '3px 6px', fontSize: 10, borderRadius: 4, border: '1px solid #94a3b8' }}>
+                  <option value={5}>5 Cards</option>
+                  <option value={10}>10 Cards</option>
+                  <option value={15}>15 Cards</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <div className="hud-card" style={{ padding: 10, textAlign: 'center', display: 'grid', gap: 6 }}>
+                  <div style={{ fontWeight: 900, fontSize: 13 }}>REGULAR BATTLE</div>
+                  <div style={{ fontSize: 10, color: '#334155' }}>Casual / Practice match</div>
+                  {battleTab === 'MULTIPLAYER' ? (
+                    <button className="btn btn-green" style={{ fontSize: 11 }} onClick={() => startQueue('QUICK_PLAY')}>FIND A MATCH</button>
+                  ) : (
+                    <button className="btn btn-green" style={{ fontSize: 11 }} onClick={() => void startAI(false)}>FIND A MATCH</button>
+                  )}
+                </div>
+
+                <div className="hud-card-gold" style={{ padding: 10, textAlign: 'center', display: 'grid', gap: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 9 }}>
+                    <span style={{ fontWeight: 800, color: '#b8860b' }}>SEASON 4</span>
+                    <div style={{ display: 'flex', border: '1px solid #cbd5e1', borderRadius: 4, overflow: 'hidden' }}>
+                      <span onClick={() => setRankedModeType('TEAMS')} style={{ padding: '1px 4px', cursor: 'pointer', background: rankedModeType === 'TEAMS' ? '#fcd34d' : '#fff' }}>Teams</span>
+                      <span onClick={() => setRankedModeType('SOLO')} style={{ padding: '1px 4px', cursor: 'pointer', background: rankedModeType === 'SOLO' ? '#fcd34d' : '#fff' }}>Solo</span>
+                    </div>
+                  </div>
+                  <img src={`/images/ranks/${league.slug}.png`} alt="" style={{ width: 32, height: 32, margin: '0 auto', objectFit: 'contain' }} />
+                  <div style={{ fontWeight: 900, fontSize: 13 }}>RANKED BATTLE</div>
+                  {battleTab === 'MULTIPLAYER' ? (
+                    <button className="btn btn-gold" style={{ fontSize: 11 }} onClick={() => startQueue('RANKED')}>FIND RANKED</button>
+                  ) : (
+                    <button className="btn btn-gold" style={{ fontSize: 11 }} onClick={() => void startAI(true)}>TUTORIAL (5)</button>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
+      {/* Player Profile Modal */}
+      {profileOpen && (
+        <div className="modal-backdrop" onClick={() => setProfileOpen(false)}>
+          <div className="hud-card-gold" style={{ width: 'min(440px, 100%)', maxHeight: '85dvh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#f8fafc', borderBottom: '1px solid #cbd5e1' }}>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {(['PROFILE', 'STATS', 'SETTINGS'] as const).map((t) => (
+                  <button key={t} onClick={() => setProfileTab(t)} className="btn" style={{ padding: '4px 8px', fontSize: 10, background: profileTab === t ? '#fcd34d' : '#fff', borderColor: profileTab === t ? '#b8860b' : '#cbd5e1' }}>
+                    {t === 'PROFILE' ? 'My Profile' : t === 'STATS' ? 'Stats' : 'Settings'}
+                  </button>
+                ))}
+              </div>
+              <button className="btn btn-red" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => setProfileOpen(false)}>✕</button>
+            </div>
+            <div style={{ padding: 12, display: 'grid', gap: 8 }}>
+              {profileTab === 'PROFILE' && (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
+                    <div className="hud-card" style={{ padding: 6 }}><div style={{ fontSize: 9, color: '#b8860b', fontWeight: 800 }}>T20</div><div style={{ fontSize: 11, fontWeight: 900 }}>Wins: {dash.wins}</div></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div style={{ fontSize: 9, color: '#0284c7', fontWeight: 800 }}>ODI</div><div style={{ fontSize: 11, fontWeight: 900 }}>Matches: {dash.totalMatches}</div></div>
+                    <div className="hud-card" style={{ padding: 6 }}><div style={{ fontSize: 9, color: '#166534', fontWeight: 800 }}>TEST</div><div style={{ fontSize: 11, fontWeight: 900 }}>Win: {dash.winRate}%</div></div>
+                  </div>
+                  <div className="hud-card" style={{ padding: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontWeight: 900, fontSize: 14 }}>{dash.username} (LVL {dash.level})</div>
+                      <div style={{ fontSize: 11, color: '#334155' }}>Cards: {dash.collectionOwned}/{dash.collectionTotal}</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: 11, fontWeight: 900, color: '#b8860b' }}>{league.name}</div>
+                      <div style={{ fontSize: 11, fontWeight: 800 }}>🏆 {dash.rating}</div>
+                    </div>
+                  </div>
+                </>
+              )}
+              {profileTab === 'STATS' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  <div className="hud-card" style={{ padding: 8 }}><div style={{ fontSize: 10, color: '#334155' }}>XP</div><strong>{dash.xp}</strong></div>
+                  <div className="hud-card" style={{ padding: 8 }}><div style={{ fontSize: 10, color: '#334155' }}>Streak</div><strong>{dash.currentStreak} Wins</strong></div>
+                  <div className="hud-card" style={{ padding: 8 }}><div style={{ fontSize: 10, color: '#334155' }}>Wins</div><strong>{dash.wins}</strong></div>
+                  <div className="hud-card" style={{ padding: 8 }}><div style={{ fontSize: 10, color: '#334155' }}>Losses</div><strong>{dash.losses}</strong></div>
+                </div>
+              )}
+              {profileTab === 'SETTINGS' && (
+                <button className="btn btn-red" onClick={logout}>Sign Out of Wicket Royale</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Ranked Leagues Modal */}
       {leaguesOpen && (
-        <div className="error-backdrop" onClick={() => setLeaguesOpen(false)}>
-          <div className="card-panel" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 16 }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
+        <div className="modal-backdrop" onClick={() => setLeaguesOpen(false)}>
+          <div className="hud-card-gold" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 14 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
               <strong>7 Ranked Leagues</strong>
               <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b' }} onClick={() => setLeaguesOpen(false)}>✕</span>
             </div>
             {RANK_LEAGUES.map((t) => (
-              <div key={t.slug} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, border: '1px solid #cbd5e1', borderRadius: 6, marginBottom: 6, background: t.name === league.name ? '#fef9e7' : '#f8fafc' }}>
-                <img src={`/images/ranks/${t.slug}.png`} alt="" style={{ width: 28, height: 28, objectFit: 'contain' }} />
+              <div key={t.slug} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 7, border: '1px solid #cbd5e1', borderRadius: 6, marginBottom: 5, background: t.name === league.name ? '#fef9e7' : '#f8fafc' }}>
+                <img src={`/images/ranks/${t.slug}.png`} alt="" style={{ width: 26, height: 26, objectFit: 'contain' }} />
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: 13 }}>{t.name}</div>
-                  <div style={{ fontSize: 11, color: '#334155' }}>{t.min} – {t.max ?? '∞'} Trophies</div>
+                  <div style={{ fontWeight: 800, fontSize: 12 }}>{t.name}</div>
+                  <div style={{ fontSize: 10, color: '#334155' }}>{t.min} – {t.max ?? '∞'} Trophies</div>
                 </div>
               </div>
             ))}
@@ -575,41 +726,44 @@ export default function App() {
         </div>
       )}
 
+      {/* Collection Modal */}
       {collectionOpen && (
-        <div className="error-backdrop" onClick={() => setCollectionOpen(false)}>
-          <div className="card-panel" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 16 }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
+        <div className="modal-backdrop" onClick={() => setCollectionOpen(false)}>
+          <div className="hud-card-gold" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 14 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
               <strong>Your Cards ({collection.length})</strong>
               <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b' }} onClick={() => setCollectionOpen(false)}>✕</span>
             </div>
             {collection.map((c) => (
-              <div key={c.id} style={{ padding: 8, border: '1px solid #cbd5e1', borderRadius: 6, marginBottom: 6 }}>
-                <div style={{ fontWeight: 800, fontSize: 13 }}>{c.playerName} • OVR {c.overallRating}</div>
-                <div style={{ fontSize: 11, color: '#334155' }}>{c.countryCode} • {c.format} • {c.rarity}</div>
+              <div key={c.id} style={{ padding: 7, border: '1px solid #cbd5e1', borderRadius: 6, marginBottom: 5 }}>
+                <div style={{ fontWeight: 800, fontSize: 12 }}>{c.playerName} • OVR {c.overallRating}</div>
+                <div style={{ fontSize: 10, color: '#334155' }}>{c.countryCode} • {c.format} • {c.rarity}</div>
               </div>
             ))}
           </div>
         </div>
       )}
 
+      {/* Packs Modal */}
       {packsOpen && (
-        <div className="error-backdrop" onClick={() => setPacksOpen(false)}>
-          <div className="card-panel" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 16 }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-              <strong>Card Packs (Coins: {dash.coins})</strong>
+        <div className="modal-backdrop" onClick={() => setPacksOpen(false)}>
+          <div className="hud-card-gold" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 14 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+              <strong>Shop &amp; Packs (🪙 {dash.coins})</strong>
               <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b' }} onClick={() => setPacksOpen(false)}>✕</span>
             </div>
             {packs.map((p) => (
-              <div key={p._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 8, border: '1px solid #cbd5e1', borderRadius: 6, marginBottom: 6 }}>
-                <strong style={{ fontSize: 13 }}>{p.name}</strong>
+              <div key={p._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 7, border: '1px solid #cbd5e1', borderRadius: 6, marginBottom: 5 }}>
+                <strong style={{ fontSize: 12 }}>{p.name}</strong>
                 <button
                   className="btn btn-gold"
+                  style={{ fontSize: 11 }}
                   onClick={async () => {
                     try {
                       const res = await apiFetch<{ cards: CardDTO[] }>(`/packs/${p._id}/open`, { method: 'POST' });
                       await loadDash();
                       setPacksOpen(false);
-                      setErrorMsg(`Unlocked: ${res.cards.map((c) => `${c.playerName} (${c.rarity})`).join(', ')}`);
+                      notify(`Unlocked: ${res.cards.map((c) => c.playerName).join(', ')}`);
                     } catch (err) {
                       setErrorMsg(err instanceof Error ? err.message : 'Could not open pack');
                     }
@@ -620,6 +774,12 @@ export default function App() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {toastMsg && (
+        <div className="hud-card" style={{ position: 'fixed', bottom: 14, right: 14, zIndex: 90, padding: '8px 12px', borderColor: '#166534', background: '#ecfdf5', fontSize: 12, fontWeight: 800 }}>
+          {toastMsg}
         </div>
       )}
 

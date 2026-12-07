@@ -10,16 +10,41 @@ html, body, #root {
   min-height: 100dvh;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color: #0f172a;
-  background: radial-gradient(ellipse at 50% 45%, #86efac 0%, #4ade80 30%, #22c55e 65%, #166534 100%);
+  background: radial-gradient(ellipse at 50% 45%, #86efac 0%, #4ade80 28%, #22c55e 58%, #166534 100%);
 }
 
-.stadium-bg {
+.stadium-wrap {
+  position: relative;
   min-height: 100dvh;
   width: 100%;
-  position: relative;
   overflow-x: hidden;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 36px, rgba(20,83,45,0.12) 36px, rgba(20,83,45,0.12) 72px);
+  display: flex;
+  flex-direction: column;
+}
+
+.stadium-stripes {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.25;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.35) 0px,
+    rgba(255, 255, 255, 0.35) 48px,
+    rgba(20, 83, 45, 0.18) 48px,
+    rgba(20, 83, 45, 0.18) 96px
+  );
+}
+
+.stadium-svg {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.8;
 }
 
 .opening-screen {
@@ -31,7 +56,7 @@ html, body, #root {
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 20px;
+  padding: 18px;
   animation: wr-open-zoom 2.2s ease-out forwards;
 }
 
@@ -39,6 +64,76 @@ html, body, #root {
   0% { opacity: 0; transform: scale(1.06); }
   25% { opacity: 1; }
   100% { opacity: 1; transform: scale(1); }
+}
+
+.hud-frame {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  margin: 8px;
+  border: 2px solid rgba(184, 134, 11, 0.75);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hud-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  color: #0f172a;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+
+.hud-card-gold {
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #b8860b;
+  border-radius: 8px;
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+}
+
+.btn {
+  cursor: pointer;
+  border-radius: 6px;
+  font-weight: 800;
+  color: #0f172a;
+  padding: 7px 12px;
+  font-size: 12px;
+  border: 2px solid #0f172a;
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #fde68a 0%, #fbbf24 100%);
+  border-color: #b8860b;
+}
+
+.btn-green {
+  background: #bbf7d0;
+  border-color: #166534;
+}
+
+.btn-red {
+  background: #fee2e2;
+  border-color: #991b1b;
+}
+
+.quick-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 800;
+  color: #0f172a;
+  cursor: pointer;
 }
 
 .wr-cricket {
@@ -55,6 +150,7 @@ html, body, #root {
   display: flex;
   gap: 4px;
 }
+
 .wr-stumps i {
   display: block;
   width: 4px;
@@ -101,37 +197,15 @@ html, body, #root {
   100% { transform: translate(0, -14px); }
 }
 
-.card-panel {
-  background: rgba(255, 255, 255, 0.96);
-  border: 2px solid #b8860b;
-  border-radius: 8px;
-  color: #0f172a;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
-}
-
-.btn {
-  cursor: pointer;
-  border-radius: 6px;
-  font-weight: 800;
-  color: #0f172a;
-  padding: 9px 14px;
-  font-size: 13px;
-  border: 2px solid #0f172a;
-}
-
-.btn-gold { background: #fcd34d; border-color: #b8860b; }
-.btn-green { background: #bbf7d0; border-color: #166534; }
-.btn-red { background: #fecaca; border-color: #991b1b; }
-
-.error-backdrop {
+.modal-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.58);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
-  padding: 16px;
+  z-index: 80;
+  padding: 12px;
 }
 
 .error-rect {
@@ -144,21 +218,16 @@ html, body, #root {
   color: #0f172a;
 }
 
-/* Compact Side-by-Side Battle Grid for Phone Screens */
+/* Compact 3-Column Side-by-Side Battle Grid */
 .battle-grid {
+  position: relative;
+  z-index: 10;
   display: grid;
-  grid-template-columns: 1fr 0.85fr 1fr;
-  gap: 8px;
+  grid-template-columns: 1fr 0.82fr 1fr;
+  gap: 6px;
   align-items: start;
   width: 100%;
   max-width: 980px;
   margin: 0 auto;
-  padding: 8px;
-}
-
-@media (max-width: 520px) {
-  .battle-grid {
-    gap: 5px;
-    padding: 5px;
-  }
+  padding: 6px;
 }
