@@ -7,7 +7,9 @@ import type {
   CricketFormat,
   SanitizedMatchState,
 } from '@wicket-royale/shared-types';
+import { getRankTierForRating } from '@wicket-royale/game-config';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
+import { RankEmblem } from '@/components/progression/RankEmblem';
 import { apiFetch } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useAppStore } from '@/store/useAppStore';
@@ -313,10 +315,8 @@ export function BattleSelectionDrawer({
               </div>
 
               <div className="space-y-gutter-sm text-center">
-                <div className="mx-auto w-14 h-14 rounded-full bg-light-surface-container-low border border-royal-gold flex items-center justify-center">
-                  <span className="material-symbols-outlined text-royal-gold text-display-md">
-                    emoji_events
-                  </span>
+                <div className="flex justify-center">
+                  <RankEmblem tier={getRankTierForRating(user?.rating ?? 1000)} size="lg" />
                 </div>
                 <h3 className="font-headline text-headline-md">RANKED BATTLE</h3>
                 <p className="text-body-sm text-secondary-text">
