@@ -1,3 +1,4 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
 import { env } from './env.js';
 import { logger } from './logger.js';
@@ -26,9 +27,30 @@ export async function connectDatabase(): Promise<void> {
     );
   }
 
-  await mongoose.connect(uri, {
-    dbName: env.MONGODB_DATABASE,
-  });
+  try {
+    if (uri.startsWith('mongodb+srv://')) {
+      dns.setServers(['8.8.8.8', '1.1.1.1']);
+    }
+    await mongoose.connect(uri, {
+      dbName: env.MONGODB_DATABASE,
+    });
+  } catch (err) {
+    if (env.NODE_ENV === 'production') {
+      throw err;
+    }
+    logger.warn(
+      { err: (err as Error).message },
+      'Remote MongoDB unreachable — falling back to local in-memory MongoDB for development'
+    );
+    const { MongoMemoryServer } = await import('mongodb-memory-server');
+    const created = await MongoMemoryServer.create({
+      instance: { dbName: env.MONGODB_DATABASE },
+    });
+    memoryServer = created;
+    await mongoose.connect(created.getUri(), {
+      dbName: env.MONGODB_DATABASE,
+    });
+  }
   logger.info({ db: env.MONGODB_DATABASE }, 'Connected to MongoDB');
 }
 
