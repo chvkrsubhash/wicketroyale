@@ -155,7 +155,7 @@ export function PlayerProfileModal({
                     <span className="text-label-sm font-mono text-royal-gold">T20</span>
                     <p className="font-headline text-headline-sm">T20I Format</p>
                     <p className="text-body-sm text-secondary-text font-mono">
-                      Rating: {dash.rating.toLocaleString()}
+                      Wins: {dash.wins}
                     </p>
                   </div>
                   <span className="material-symbols-outlined text-royal-gold text-display-md">
