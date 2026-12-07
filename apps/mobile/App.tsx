@@ -321,7 +321,7 @@ export default function App() {
     try {
       const updated = await apiFetch<MatchStateDTO>(`/matches/${match.matchId}/select`, {
         method: 'POST',
-        body: JSON.stringify({ statKey }),
+        body: JSON.stringify({ stat: statKey }),
       });
       setMatch(updated);
       if (updated.state === 'MATCH_COMPLETED') {
