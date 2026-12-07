@@ -1,4 +1,5 @@
 {
+  "buildCommand": "echo Admin static ready",
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "https://wicketroyale.vercel.app/api/$1" },
