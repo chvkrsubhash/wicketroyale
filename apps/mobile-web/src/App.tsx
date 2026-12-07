@@ -220,7 +220,17 @@ export default function App() {
   const [newDeckName, setNewDeckName] = useState('My Mobile Squad');
   const [selectedDeckIds, setSelectedDeckIds] = useState<string[]>([]);
   const [collection, setCollection] = useState<CardDTO[]>([]);
-  const [packs, setPacks] = useState<{ _id: string; name: string; priceCoins: number }[]>([]);
+  const [packs, setPacks] = useState<{
+    _id: string;
+    name: string;
+    category: string;
+    description: string;
+    costCoins: number;
+    cardsPerPack: number;
+    probabilities: Record<string, number>;
+  }[]>([]);
+  const [openedPackCards, setOpenedPackCards] = useState<CardDTO[]>([]);
+  const [openingPackId, setOpeningPackId] = useState<string | null>(null);
   const [tournaments, setTournaments] = useState<{ _id: string; name: string; status: string; entryFeeCoins: number }[]>([]);
 
   const [queuedMode, setQueuedMode] = useState<'QUICK_PLAY' | 'RANKED' | null>(null);
@@ -723,8 +733,17 @@ export default function App() {
               className="btn btn-gold"
               style={{ padding: '5px 12px', fontSize: 11 }}
               onClick={async () => {
-                const p = await apiFetch<{ _id: string; name: string; priceCoins: number }[]>('/packs').catch(() => []);
+                const p = await apiFetch<{
+                  _id: string;
+                  name: string;
+                  category: string;
+                  description: string;
+                  costCoins: number;
+                  cardsPerPack: number;
+                  probabilities: Record<string, number>;
+                }[]>('/packs').catch(() => []);
                 setPacks(p);
+                setOpenedPackCards([]);
                 setPacksOpen(true);
               }}
             >
@@ -1202,35 +1221,81 @@ export default function App() {
         </div>
       )}
 
-      {/* Packs Modal */}
+      {/* Upgraded Shop & Packs Modal */}
       {packsOpen && (
         <div className="modal-backdrop" onClick={() => setPacksOpen(false)}>
-          <div className="hud-card-gold" style={{ width: 'min(380px, 100%)', maxHeight: '80dvh', overflowY: 'auto', padding: 14 }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <strong>Shop &amp; Packs (🪙 {dash.coins})</strong>
-              <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b' }} onClick={() => setPacksOpen(false)}>✕</span>
-            </div>
-            {packs.map((p) => (
-              <div key={p._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 7, border: '1px solid #cbd5e1', borderRadius: 6, marginBottom: 5 }}>
-                <strong style={{ fontSize: 12 }}>{p.name}</strong>
-                <button
-                  className="btn btn-gold"
-                  style={{ fontSize: 11 }}
-                  onClick={async () => {
-                    try {
-                      const res = await apiFetch<{ cards: CardDTO[] }>(`/packs/${p._id}/open`, { method: 'POST' });
-                      await loadDash();
-                      setPacksOpen(false);
-                      notify(`Unlocked: ${res.cards.map((c) => c.playerName).join(', ')}`);
-                    } catch (err) {
-                      setErrorMsg(err instanceof Error ? err.message : 'Could not open pack');
-                    }
-                  }}
-                >
-                  Open ({p.priceCoins})
-                </button>
+          <div className="hud-card-gold" style={{ width: 'min(520px, 100%)', maxHeight: '88dvh', overflowY: 'auto', padding: 14, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <strong style={{ fontSize: 15 }}>🛒 Virtual Card Packs</strong>
+                <div style={{ fontSize: 11, color: '#334155' }}>Balance: <strong>🪙 {dash.coins} Coins</strong></div>
               </div>
-            ))}
+              <span style={{ cursor: 'pointer', fontWeight: 900, color: '#991b1b', fontSize: 16 }} onClick={() => setPacksOpen(false)}>✕</span>
+            </div>
+
+            {openedPackCards.length > 0 && (
+              <div className="hud-card-gold" style={{ padding: 10, background: '#ecfdf5', borderColor: '#166534' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <strong style={{ fontSize: 13, color: '#166534' }}>🎉 Pack Reveal! ({openedPackCards.length} Cards Added)</strong>
+                  <span style={{ fontSize: 11, fontWeight: 800, cursor: 'pointer', color: '#334155' }} onClick={() => setOpenedPackCards([])}>Clear</span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(135px, 1fr))', gap: 6 }}>
+                  {openedPackCards.map((c, idx) => (
+                    <div key={`${c.id}-${idx}`} className="hud-card" style={{ padding: 6, fontSize: 10 }}>
+                      <div style={{ fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.playerName}</div>
+                      <div style={{ color: '#b8860b', fontWeight: 800 }}>OVR {c.overallRating} • {c.rarity}</div>
+                      <div style={{ color: '#334155' }}>{c.countryCode} • {c.format}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
+              {packs.map((p) => (
+                <div key={p._id} className="hud-card" style={{ padding: 10, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
+                  <div>
+                    <div style={{ fontSize: 9, fontWeight: 900, color: '#b8860b', textTransform: 'uppercase' }}>{p.category} • {p.cardsPerPack} Cards</div>
+                    <div style={{ fontWeight: 900, fontSize: 14, marginTop: 2 }}>{p.name}</div>
+                    <div style={{ fontSize: 11, color: '#334155', marginTop: 3 }}>{p.description}</div>
+                    {p.probabilities && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
+                        {Object.entries(p.probabilities)
+                          .filter(([, pct]) => pct > 0)
+                          .map(([rar, pct]) => (
+                            <span key={rar} style={{ fontSize: 9, fontWeight: 800, padding: '1px 5px', borderRadius: 4, background: '#f1f5f9', border: '1px solid #cbd5e1' }}>
+                              {rar}: {pct}%
+                            </span>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    className="btn btn-gold"
+                    disabled={openingPackId === p._id || dash.coins < p.costCoins}
+                    style={{ width: '100%', fontSize: 12 }}
+                    onClick={async () => {
+                      setOpeningPackId(p._id);
+                      try {
+                        const res = await apiFetch<{ balance: number; cards: CardDTO[] }>(`/packs/${p._id}/open`, {
+                          method: 'POST',
+                          headers: { 'x-idempotency-key': `${p._id}-${Date.now()}` },
+                        });
+                        setOpenedPackCards(res.cards);
+                        await loadDash();
+                        notify(`Opened ${p.name}! ${res.cards.length} cards added.`);
+                      } catch (err) {
+                        setErrorMsg(err instanceof Error ? err.message : 'Could not open pack');
+                      } finally {
+                        setOpeningPackId(null);
+                      }
+                    }}
+                  >
+                    {openingPackId === p._id ? 'Opening...' : `Open Pack (${p.costCoins} 🪙)`}
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
