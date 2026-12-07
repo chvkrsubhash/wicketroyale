@@ -38,10 +38,10 @@ describe('Wicket Royale API Integration', () => {
     expect(reg.status).toBe(201);
     expect(reg.body.data.user.username).toBe('TestPlayer1');
 
-    // Verify 3 starter decks of 5 cards (2 COMMON, 1 RARE, 1 EPIC, 1 LEGENDARY)
+    // Verify 1 starter deck of 5 cards (2 COMMON, 1 RARE, 1 EPIC, 1 LEGENDARY)
     const decksRes = await agent.get('/api/v1/decks');
     expect(decksRes.status).toBe(200);
-    expect(decksRes.body.data).toHaveLength(3);
+    expect(decksRes.body.data).toHaveLength(1);
     expect(decksRes.body.data[0].cardIds).toHaveLength(5);
 
     // Player must be blocked from admin endpoints

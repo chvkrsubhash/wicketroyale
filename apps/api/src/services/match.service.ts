@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Server as SocketIOServer } from 'socket.io';
 import {
-  calculateRarityMatchRatingDelta,
+  calculateCardDiffRankDelta,
   DEFAULT_MATCH_RULES,
   getLevelProgressFromXp,
   getMatchDurationSecondsForDeckSize,
@@ -729,12 +729,12 @@ class MatchService {
       doc.ratingProcessed = true;
       const isDraw = engine.winnerId === null;
       const p1Won = engine.winnerId === engine.player1.userId;
-      const p1AllCards = [...engine.player1.wonCards, ...engine.player1.deck];
-      const p2AllCards = [...engine.player2.wonCards, ...engine.player2.deck];
+      const p1CardsLeft = engine.player1.wonCards.length + engine.player1.deck.length;
+      const p2CardsLeft = engine.player2.wonCards.length + engine.player2.deck.length;
 
-      const { winnerDelta, loserDelta } = calculateRarityMatchRatingDelta(
-        p1Won ? p1AllCards : p2AllCards,
-        p1Won ? p2AllCards : p1AllCards,
+      const { winnerDelta, loserDelta } = calculateCardDiffRankDelta(
+        p1Won ? p1CardsLeft : p2CardsLeft,
+        p1Won ? p2CardsLeft : p1CardsLeft,
         isDraw
       );
 

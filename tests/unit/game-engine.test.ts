@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  calculateCardDiffRankDelta,
   calculateEloDelta,
   calculateRarityMatchRatingDelta,
   computeOverallRating,
@@ -8,6 +9,7 @@ import {
   getLevelProgressFromXp,
   getMatchDurationSecondsForDeckSize,
   getRankTierForRating,
+  getStatClashCommentary,
 } from '@wicket-royale/game-config';
 import {
   assertEngineInvariants,
@@ -378,6 +380,17 @@ describe('Elo, Ranks, Ratings & Pack Probabilities', () => {
     expect(getLevelProgressFromXp(600).level).toBe(4);
     expect(getLevelProgressFromXp(1000).level).toBe(5);
     expect(getLevelProgressFromXp(3600).level).toBe(9);
+
+    const cardDiffRes = calculateCardDiffRankDelta(8, 2, false);
+    expect(cardDiffRes.cardDiff).toBe(6);
+    expect(cardDiffRes.winnerDelta).toBe(30);
+    expect(cardDiffRes.loserDelta).toBe(-15);
+
+    expect(getStatClashCommentary('battingAverage', true)).toContain('hit sixes');
+    expect(getStatClashCommentary('battingAverage', false)).toContain('six against you');
+    expect(getStatClashCommentary('wickets', true)).toContain('bowled your opponent');
+    expect(getStatClashCommentary('wickets', false)).toContain('Bowled by opponent');
+    expect(getStatClashCommentary('matches', true)).toContain('experience');
   });
 
   it('validates pack rarity probabilities sum to 100%', () => {

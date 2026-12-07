@@ -4,7 +4,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ARENA_SELECTABLE_STATS, STAT_DEFINITIONS } from '@wicket-royale/game-config';
+import {
+  ARENA_SELECTABLE_STATS,
+  getStatClashCommentary,
+  STAT_DEFINITIONS,
+} from '@wicket-royale/game-config';
 import type {
   RoundResolutionDTO,
   SanitizedMatchState,
@@ -498,13 +502,23 @@ export default function BattleArenaPage() {
                     : 'bg-error-crimson/20 border border-error-crimson text-dark-error'
                 }`}
               >
-                {revealRound.winnerId === match.you.userId
-                  ? `Round Won! +${revealRound.cardsTransferred} Cards`
-                  : revealRound.outcome === 'TIE'
-                  ? `Round Tied! Prize Pile: ${revealRound.prizePileCountAfter} Cards`
-                  : revealRound.outcome === 'VOID'
-                  ? 'Stat Unavailable (N/A) — Round Voided'
-                  : 'Round Lost to Opponent'}
+                {revealRound.winnerId === match.you.userId ? (
+                  <div>
+                    <p>{getStatClashCommentary(revealRound.selectedStat, true)}</p>
+                    <p className="text-xs opacity-90 mt-0.5">
+                      Round Won! +{revealRound.cardsTransferred} Cards
+                    </p>
+                  </div>
+                ) : revealRound.outcome === 'TIE' ? (
+                  `Round Tied! Prize Pile: ${revealRound.prizePileCountAfter} Cards`
+                ) : revealRound.outcome === 'VOID' ? (
+                  'Stat Unavailable (N/A) — Round Voided'
+                ) : (
+                  <div>
+                    <p>{getStatClashCommentary(revealRound.selectedStat, false)}</p>
+                    <p className="text-xs opacity-90 mt-0.5">Round Lost to Opponent</p>
+                  </div>
+                )}
               </div>
             )}
 

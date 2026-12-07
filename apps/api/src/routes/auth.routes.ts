@@ -77,7 +77,7 @@ authRouter.post(
       emailVerified: env.NODE_ENV !== 'production',
     });
 
-    // Initialize Rating, Wallet (500 starter coins), and Starter Collection (10 cards)
+    // Initialize Rating, Wallet (500 starter coins), and Starter Collection (5 cards)
     await RatingModel.create({
       userId: user._id,
       username: user.username,
@@ -96,7 +96,7 @@ authRouter.post(
       idempotencyKey: `welcome:${user._id.toString()}`,
     });
 
-    // Initialize 3 starter decks of 5 cards each: 2 COMMON, 1 RARE, 1 EPIC, 1 LEGENDARY (excluding PAK & BAN)
+    // Initialize 1 starter deck of 5 cards: 2 COMMON, 1 RARE, 1 EPIC, 1 LEGENDARY (excluding PAK & BAN)
     const excludedPlayers = await CricketPlayerModel.find({
       countryCode: { $in: ['PAK', 'BAN'] },
     })
@@ -111,39 +111,35 @@ authRouter.post(
     };
 
     const [commons, rares, epics, legendaries] = await Promise.all([
-      CardModel.find({ ...baseCardFilter, rarity: 'COMMON' }).limit(12).lean(),
-      CardModel.find({ ...baseCardFilter, rarity: 'RARE' }).limit(6).lean(),
-      CardModel.find({ ...baseCardFilter, rarity: 'EPIC' }).limit(6).lean(),
-      CardModel.find({ ...baseCardFilter, rarity: 'LEGENDARY' }).limit(6).lean(),
+      CardModel.find({ ...baseCardFilter, rarity: 'COMMON' }).limit(4).lean(),
+      CardModel.find({ ...baseCardFilter, rarity: 'RARE' }).limit(2).lean(),
+      CardModel.find({ ...baseCardFilter, rarity: 'EPIC' }).limit(2).lean(),
+      CardModel.find({ ...baseCardFilter, rarity: 'LEGENDARY' }).limit(2).lean(),
     ]);
 
+    const pick = <T,>(arr: T[], idx: number): T | undefined =>
+      arr.length > 0 ? arr[idx % arr.length] : undefined;
+
+    const starterCards = [
+      pick(commons, 0),
+      pick(commons, 1),
+      pick(rares, 0),
+      pick(epics, 0),
+      pick(legendaries, 0),
+    ].filter((c): c is NonNullable<typeof c> => Boolean(c));
+
     const ownedCardMap = new Map<string, typeof commons[number]>();
-    const deckNames = ['Starter Squad Alpha', 'Starter Squad Bravo', 'Starter Squad Charlie'];
+    for (const c of starterCards) {
+      ownedCardMap.set(c._id.toString(), c);
+    }
 
-    for (let d = 0; d < 3; d++) {
-      const pick = <T,>(arr: T[], idx: number): T | undefined =>
-        arr.length > 0 ? arr[idx % arr.length] : undefined;
-
-      const deckCards = [
-        pick(commons, d * 2),
-        pick(commons, d * 2 + 1),
-        pick(rares, d),
-        pick(epics, d),
-        pick(legendaries, d),
-      ].filter((c): c is NonNullable<typeof c> => Boolean(c));
-
-      for (const c of deckCards) {
-        ownedCardMap.set(c._id.toString(), c);
-      }
-
-      if (deckCards.length > 0) {
-        await DeckModel.create({
-          userId: user._id,
-          name: deckNames[d],
-          format: d === 0 ? 'T20I' : d === 1 ? 'ODI' : 'TEST',
-          cardIds: deckCards.map((c) => c._id),
-        });
-      }
+    if (starterCards.length > 0) {
+      await DeckModel.create({
+        userId: user._id,
+        name: 'Starter Squad Alpha',
+        format: 'T20I',
+        cardIds: starterCards.map((c) => c._id),
+      });
     }
 
     if (ownedCardMap.size > 0) {

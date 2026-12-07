@@ -401,6 +401,107 @@ export function calculateRarityMatchRatingDelta(
   };
 }
 
+/**
+ * Computes Ranked Trophy delta from the difference in cards left between
+ * winner and loser:
+ *   winnerDelta = (winnerCardsLeft - loserCardsLeft) * 5
+ *   loserDelta  = -Math.floor(winnerDelta / 2)
+ */
+export function calculateCardDiffRankDelta(
+  winnerCardsLeft: number,
+  loserCardsLeft: number,
+  isDraw = false
+): { winnerDelta: number; loserDelta: number; cardDiff: number } {
+  if (isDraw) {
+    return { winnerDelta: 0, loserDelta: 0, cardDiff: 0 };
+  }
+  const cardDiff = Math.max(0, winnerCardsLeft - loserCardsLeft);
+  const winnerDelta = cardDiff * 5;
+  const loserDelta = -Math.floor(winnerDelta / 2);
+  return { winnerDelta, loserDelta, cardDiff };
+}
+
+const STAT_CLASH_COMMENTARY: Record<string, { win: string; lose: string }> = {
+  battingAverage: {
+    win: 'You hit sixes! Superior batting average!',
+    lose: 'Opponent hit a six against you!',
+  },
+  wickets: {
+    win: 'Clean bowled! You bowled your opponent out!',
+    lose: 'Bowled by opponent’s lethal spell!',
+  },
+  matches: {
+    win: 'You had far more experience on the pitch!',
+    lose: 'Opponent’s match experience outplayed you!',
+  },
+  bowlingAverage: {
+    win: 'Deadly precision! Your bowling average dominated!',
+    lose: 'Opponent’s sharp bowling average beat you!',
+  },
+  bowlingEconomy: {
+    win: 'Tight spell! You choked the opponent’s run rate!',
+    lose: 'Opponent’s tight economy tied you down!',
+  },
+  bowlingStrikeRate: {
+    win: 'Strike bowler! You broke through their defense!',
+    lose: 'Opponent struck early and broke your partnership!',
+  },
+  fiveWicketHauls: {
+    win: 'Fifer! You tore through the batting lineup!',
+    lose: 'Opponent’s five-wicket haul shattered your innings!',
+  },
+  battingStrikeRate: {
+    win: 'Blistering strike rate! You smashed boundaries everywhere!',
+    lose: 'Opponent’s explosive strike rate overwhelmed you!',
+  },
+  runs: {
+    win: 'Run machine! You piled on a massive total!',
+    lose: 'Opponent outscored you with a mountain of runs!',
+  },
+  highestScore: {
+    win: 'Career-best knock! You towered over the opposition!',
+    lose: 'Opponent’s massive high score eclipsed yours!',
+  },
+  centuries: {
+    win: 'Raised the bat! Century dominance!',
+    lose: 'Opponent’s hundred-making pedigree took the round!',
+  },
+  halfCenturies: {
+    win: 'Consistent fifty-maker! You anchored the innings!',
+    lose: 'Opponent’s half-century consistency won the clash!',
+  },
+  fours: {
+    win: 'Cracking cover drives! You peppered the boundary!',
+    lose: 'Opponent found the boundary ropes too often!',
+  },
+  sixes: {
+    win: 'Out of the stadium! Maximums rained down!',
+    lose: 'Opponent launched sixes into the stands against you!',
+  },
+  innings: {
+    win: 'Seasoned campaigner! More innings under your belt!',
+    lose: 'Opponent’s extra innings experience edged you out!',
+  },
+  catches: {
+    win: 'Safe hands! Screamer of a catch!',
+    lose: 'Caught out by opponent’s sharp fielding!',
+  },
+  stumpings: {
+    win: 'Lightning-fast glovework! Stumped!',
+    lose: 'Outfoxed and stumped by opponent!',
+  },
+};
+
+export function getStatClashCommentary(statKey: StatKey, didWin: boolean): string {
+  const entry = STAT_CLASH_COMMENTARY[statKey];
+  if (entry) {
+    return didWin ? entry.win : entry.lose;
+  }
+  return didWin
+    ? 'Outclassed the opponent on this stat!'
+    : 'Opponent edged you out on this stat!';
+}
+
 export const DEFAULT_MATCH_RULES: Record<CricketFormat, MatchRulesConfig> = {
   T20I: {
     deckSize: 10,
