@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useState, type SyntheticEvent } from 'react';
+import { useState } from 'react';
 import {
   ARENA_SELECTABLE_STATS,
   getStatClashCommentary,
@@ -11,13 +11,9 @@ import {
 } from '@wicket-royale/game-config';
 import { CoinTossModal } from '@/components/battle/CoinTossModal';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
+import { cardArt, showRoleArt } from '@/lib/cardArt';
 import { useMatch } from '@/lib/useMatch';
 import { useAppStore } from '@/store/useAppStore';
-
-function showDefaultPhoto(event: SyntheticEvent<HTMLImageElement>) {
-  event.currentTarget.onerror = null;
-  event.currentTarget.src = '/images/default-player.svg';
-}
 
 function clock(seconds: number): string {
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
@@ -133,7 +129,7 @@ export default function BattleArenaPage() {
         <div className="flex items-center gap-gutter-md">
           <Link href="/dashboard">
             <img
-              src="/images/crest-logo.svg"
+              src="/images/wicket-royale-logo.jpg"
               alt="Wicket Royale"
               className="w-7 h-7 rounded-sm object-cover border border-royal-gold"
             />
@@ -185,7 +181,7 @@ export default function BattleArenaPage() {
       {/* Main Battle Stage */}
       <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-2 sm:px-4 lg:px-gutter-xl py-2 lg:py-gutter-lg grid grid-cols-12 gap-2 lg:gap-gutter-lg items-start lg:items-center">
         {/* PLAYER SECTION (Left 4 cols) */}
-        <section aria-label="Your active card" className="col-span-4 flex flex-col gap-1.5 lg:gap-gutter-md">
+        <section aria-label="Your active card" className="col-span-5 flex flex-col gap-1.5 lg:gap-gutter-md">
           <div className="p-1.5 lg:p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-royal-gold flex items-center justify-between gap-1 lg:gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm">
               <div className="w-9 h-9 rounded-full bg-stadium-green text-primary-text flex items-center justify-center font-headline text-label-lg">
@@ -200,12 +196,12 @@ export default function BattleArenaPage() {
                     </span>
                   )}
                 </div>
-                <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                <span className="hidden lg:block font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                   Rating {match.you.rating} • {match.you.rankTier}
                 </span>
               </div>
             </div>
-            <div className="text-right font-mono tabular-nums">
+            <div className="text-right font-mono tabular-nums whitespace-nowrap">
               <div className="text-mono-md text-royal-gold font-bold">
                 {match.you.cardsRemaining} Left
               </div>
@@ -228,10 +224,10 @@ export default function BattleArenaPage() {
 
               <div className="flex items-center gap-2 lg:gap-gutter-md">
                 <img
-                  src={activeCard.artworkUrl || '/images/default-player.svg'}
+                  src={cardArt(activeCard)}
                   alt={activeCard.playerName}
-                  onError={showDefaultPhoto}
-                  className="w-11 h-14 lg:w-20 lg:h-24 rounded object-cover object-top border border-royal-gold/50 shrink-0"
+                  onError={showRoleArt(activeCard.role)}
+                  className="w-12 h-14 lg:w-32 lg:h-32 rounded object-cover object-top border border-royal-gold/50 shrink-0"
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-gutter-xs">
@@ -267,9 +263,9 @@ export default function BattleArenaPage() {
                       role="radio"
                       aria-checked={isSelected}
                       onClick={() => select(key)}
-                      className={`w-full flex items-center justify-between px-2 py-0.5 lg:px-gutter-md lg:py-1.5 rounded border text-left transition-colors duration-state-change text-[11px] lg:text-body-sm ${
+                      className={`w-full flex items-center justify-between px-2 py-0.5 lg:px-gutter-md lg:py-2.5 rounded border text-left transition-colors duration-state-change text-[11px] lg:text-body-sm ${
                         isSelected
-                          ? 'bg-royal-gold/20 border-royal-gold'
+                          ? 'bg-royal-gold border-royal-gold'
                           : 'bg-light-surface-container dark:bg-dark-surface-container border-transparent hover:border-royal-gold/60'
                       } ${isHatTrickBlocked ? 'opacity-45 cursor-not-allowed' : ''}`}
                     >
@@ -304,28 +300,28 @@ export default function BattleArenaPage() {
         </section>
 
         {/* CENTRAL BATTLE SECTION (Center 4 cols) */}
-        <section aria-label="Battle comparison center" className="col-span-4 flex flex-col items-center justify-center gap-2 lg:gap-gutter-md text-center">
-          <div className="w-full p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-xs">
+        <section aria-label="Battle comparison center" className="col-span-3 flex flex-col items-center justify-center gap-2 lg:gap-gutter-md text-center">
+          <div className="w-full p-2 lg:p-gutter-md rounded-md bg-light-surface-container-low grid grid-cols-2 gap-1 lg:gap-gutter-sm">
             <div className="text-left">
-              <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">Round</span>
+              <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Round</span>
               <p className="font-mono text-mono-lg tabular-nums">
                 {shownRound} / {match.rules.deckSize}
               </p>
             </div>
-            <div className="px-gutter-md py-gutter-xs rounded bg-light-surface dark:bg-dark-surface border border-royal-gold">
-              <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">TURN</span>
+            <div className="text-left">
+              <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Turn</span>
               <span className="font-mono text-mono-lg text-royal-gold tabular-nums font-bold">
                 {isCompleted ? '—' : turnSeconds === null ? 'No limit' : clock(turnSeconds)}
               </span>
             </div>
-            <div className="px-gutter-md py-gutter-xs rounded bg-light-surface dark:bg-dark-surface border border-dark-outline-variant">
-              <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">MATCH</span>
+            <div className="text-left">
+              <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Match</span>
               <span className="font-mono text-mono-lg tabular-nums font-bold">
                 {matchSeconds === null ? 'No limit' : clock(matchSeconds)}
               </span>
             </div>
-            <div className="text-right">
-              <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">Prize Pile</span>
+            <div className="text-left">
+              <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Prize pile</span>
               <p className="font-mono text-mono-lg text-royal-gold tabular-nums font-bold">
                 {match.prizePileCount}
               </p>
@@ -333,9 +329,7 @@ export default function BattleArenaPage() {
           </div>
 
           <div className="w-full p-2 lg:p-gutter-xl rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-2 lg:gap-gutter-md">
-            <span className="px-gutter-md py-1 rounded-sm bg-light-surface-container dark:bg-dark-surface-container font-headline text-headline-sm text-royal-gold">
-              VS
-            </span>
+            
 
             <div className="w-full">
               <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">
@@ -343,7 +337,7 @@ export default function BattleArenaPage() {
                   ? `${revealRound.activePlayerId === match.you.userId ? 'You' : match.opponent.username} played`
                   : 'Your statistic'}
               </p>
-              <h3 className="font-headline text-headline-md mt-1 text-royal-gold">
+              <h3 className="font-headline mt-1 text-lg leading-tight lg:text-headline-md text-royal-gold">
                 {statDef
                   ? `${statDef.label} ${statDef.direction === 'LOW' ? '▼' : '▲'}`
                   : isYourTurn
@@ -354,17 +348,17 @@ export default function BattleArenaPage() {
               </h3>
             </div>
 
-            <div className="w-full grid grid-cols-3 items-center gap-gutter-sm py-gutter-md border-y border-light-outline-variant dark:border-dark-outline-variant">
+            <div className="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-1 lg:gap-gutter-sm py-1 lg:py-gutter-md border-y border-light-outline-variant dark:border-dark-outline-variant">
               <div>
-                <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">YOU</span>
-                <span className="font-mono text-mono-lg font-bold text-royal-gold tabular-nums">
+                <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">You</span>
+                <span className="font-mono text-2xl lg:text-[44px] leading-none font-bold text-royal-gold tabular-nums">
                   {yourStatVal}
                 </span>
               </div>
               <span className="font-headline text-headline-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">vs</span>
               <div>
-                <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">OPPONENT</span>
-                <span className="font-mono text-mono-lg font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Opponent</span>
+                <span className="font-mono text-2xl lg:text-[44px] leading-none font-bold text-light-on-surface-variant tabular-nums">
                   {oppDisplayVal}
                 </span>
               </div>
@@ -442,14 +436,14 @@ export default function BattleArenaPage() {
                 onClick={() =>
                   run(() => act('select', { stat: selectedStat, roundId: match.currentRoundId }))
                 }
-                className="w-full py-gutter-md rounded bg-light-primary dark:bg-royal-gold text-light-on-primary dark:text-midnight-navy font-label font-semibold text-label-lg hover:opacity-90 disabled:opacity-40"
+                className="w-full py-2 lg:py-gutter-md rounded bg-ball-red text-white font-headline font-bold text-lg lg:text-2xl hover:bg-[#A91824] disabled:opacity-40"
               >
                 {submitting
                   ? 'Resolving...'
                   : isYourTurn
                   ? selectedStat
-                    ? 'Confirm Selection'
-                    : 'Choose a statistic first'
+                    ? 'Play this stat'
+                    : 'Pick a stat first'
                   : revealRound
                   ? 'Next round starting…'
                   : `Waiting for ${match.opponent.username}...`}
@@ -485,12 +479,12 @@ export default function BattleArenaPage() {
                     {match.opponent.isAI ? 'Bot' : match.opponent.connected ? 'Online' : 'Reconnecting'}
                   </span>
                 </div>
-                <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                <span className="hidden lg:block font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                   Rating {match.opponent.rating} • {match.opponent.rankTier}
                 </span>
               </div>
             </div>
-            <div className="text-right font-mono tabular-nums">
+            <div className="text-right font-mono tabular-nums whitespace-nowrap">
               <div className="text-mono-md font-bold">{match.opponent.cardsRemaining} Left</div>
               <div className="text-mono-sm text-secondary-text">{match.opponent.cardsWon} Won Cards</div>
             </div>
@@ -507,9 +501,9 @@ export default function BattleArenaPage() {
                 className="rounded-md bg-dark-surface-container-low border-2 border-dark-outline-variant p-3 lg:p-gutter-xl min-h-[210px] lg:min-h-[388px] flex flex-col items-center justify-center text-center gap-2 lg:gap-gutter-md"
               >
                 <img
-                  src="/images/crest-logo.svg"
+                  src="/images/wicket-royale-logo.jpg"
                   alt="Hidden opponent card crest"
-                  className="w-12 h-12 lg:w-20 lg:h-20 rounded-md object-cover border-2 border-royal-gold/60"
+                  className="w-20 h-20 lg:w-44 lg:h-44 rounded-md object-cover"
                 />
                 <div>
                   <h3 className="font-headline text-headline-md text-royal-gold">WICKET ROYALE</h3>
@@ -540,10 +534,10 @@ export default function BattleArenaPage() {
                 </div>
                 <div className="flex items-center gap-2 lg:gap-gutter-md">
                   <img
-                    src={revealedOppCard.artworkUrl || '/images/default-player.svg'}
+                    src={cardArt(revealedOppCard)}
                     alt={revealedOppCard.playerName}
-                  onError={showDefaultPhoto}
-                    className="w-11 h-14 lg:w-20 lg:h-24 rounded object-cover object-top border border-rarity-epic/50 shrink-0"
+                  onError={showRoleArt(revealedOppCard.role)}
+                    className="w-12 h-14 lg:w-32 lg:h-32 rounded object-cover object-top border border-rarity-epic/50 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">

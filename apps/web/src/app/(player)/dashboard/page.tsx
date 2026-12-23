@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CricketCardDTO } from '@wicket-royale/shared-types';
+import type { CardRarity, CricketCardDTO } from '@wicket-royale/shared-types';
 import { LEVEL_MILESTONES, getRankTierForRating } from '@wicket-royale/game-config';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
 import { StadiumArenaBackground } from '@/components/brand/StadiumArenaBackground';
@@ -13,7 +13,18 @@ import { PlayerProfileModal } from '@/components/lobby/PlayerProfileModal';
 import { RankEmblem } from '@/components/progression/RankEmblem';
 import { LevelUpModal } from '@/components/progression/LevelUpModal';
 import { apiFetch, apiFetchWithMeta } from '@/lib/api';
+import { cardArt, showRoleArt } from '@/lib/cardArt';
 import { useAppStore } from '@/store/useAppStore';
+
+const NAV_ITEM = 'grid place-items-center min-h-11 px-gutter-lg lg:px-gutter-xl rounded';
+
+const RARITY_EDGE: Record<CardRarity, string> = {
+  COMMON: 'border-rarity-common',
+  RARE: 'border-rarity-rare',
+  EPIC: 'border-rarity-epic',
+  LEGENDARY: 'border-royal-gold',
+  MYTHIC: 'border-rarity-mythic',
+};
 
 interface DashboardData {
   isGuest: boolean;
@@ -122,205 +133,145 @@ export default function DashboardPage() {
     (m) => dash.level >= m.level && !(dash.claimedLevelRewards ?? []).includes(m.level)
   );
 
+  // Highest rated card in the middle.
+  const [best, second, third] = [...(squadCards ?? [])].sort((a, b) => b.overallRating - a.overallRating);
+  const squad = [second, best, third].filter((c): c is CricketCardDTO => Boolean(c));
+
   return (
-    <main className="relative min-h-screen p-gutter-md lg:p-gutter-lg flex flex-col text-[#0F172A]">
+    <main className="relative min-h-screen p-gutter-md lg:p-gutter-lg flex flex-col text-primary-text">
       <StadiumArenaBackground />
 
-      {/* Clash-Style Main Lobby HUD Stage */}
-      <section className="relative z-10 flex-1 max-w-7xl w-full mx-auto rounded-md border-2 border-[#B8860B]/70 bg-transparent p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg overflow-hidden">
+      <div className="relative z-10 flex-1 max-w-7xl w-full mx-auto flex flex-col justify-between gap-gutter-md">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+          <button
+            type="button"
+            onClick={() => setProfileModalOpen(true)}
+            className="flex items-center gap-gutter-md rounded-md pr-gutter-lg text-left"
+          >
+            <img src="/images/wicket-royale-logo.jpg" alt="" className="w-14 h-14 rounded-md" />
+            <span className="w-11 h-11 rounded-full bg-ball-red text-white grid place-items-center font-headline text-headline-sm">
+              {dash.username.slice(0, 2).toUpperCase()}
+            </span>
+            <span>
+              <span className="block font-headline text-headline-md leading-none">{dash.username}</span>
+              <span className="block mt-1 text-body-md text-secondary-text">Level {dash.level}, view profile</span>
+            </span>
+          </button>
 
-        {/* TOP ROW: Top-Left Cluster & Top-Right Cluster */}
-        <div className="relative z-10 flex flex-wrap items-start justify-between gap-gutter-md">
-          {/* Top-Left Cluster (Vertical Stack): Profile Button -> Rank Logo -> Tournaments */}
-          <div className="flex flex-col gap-gutter-sm items-start">
+          <div className="flex flex-wrap items-center gap-gutter-md">
+            <span className="flex items-center gap-gutter-sm min-h-11 px-gutter-lg rounded-full bg-light-surface-container-low">
+              <span aria-hidden="true" className="w-4 h-4 rounded-full bg-royal-gold" />
+              <span className="font-mono text-headline-sm tabular-nums">{dash.coins.toLocaleString()}</span>
+              <span className="text-body-md text-secondary-text">coins</span>
+            </span>
+            <Link href="/packs" className="flex items-center min-h-11 px-gutter-xl rounded-full bg-royal-gold font-semibold text-body-lg">
+              Shop and packs
+            </Link>
+            <Link href="/settings" className="flex items-center min-h-11 px-gutter-lg rounded-full bg-light-surface-container-low font-semibold text-body-md">
+              Settings
+            </Link>
+          </div>
+        </div>
+
+        {dash.activeMatch && (
+          <div className="self-center w-full max-w-xl p-gutter-md rounded-md bg-light-surface border-2 border-success flex items-center justify-between gap-gutter-md">
+            <div>
+              <p className="font-headline text-headline-sm">Your match is still running</p>
+              <p className="text-body-sm text-secondary-text">
+                {dash.activeMatch.mode.replace(/_/g, ' ')}, match #{dash.activeMatch.matchId}
+              </p>
+            </div>
             <button
               type="button"
-              onClick={() => setProfileModalOpen(true)}
-              className="flex items-center gap-gutter-sm p-gutter-sm pr-gutter-md rounded-md bg-light-surface border border-royal-gold hover:bg-light-surface-container-high text-left"
+              onClick={() => router.push(`/battle/${dash.activeMatch!.matchId}`)}
+              className="min-h-11 px-gutter-xl rounded bg-stadium-green font-semibold text-body-lg hover:opacity-90"
             >
-              <div className="relative w-11 h-11 rounded bg-emerald-100 border-2 border-[#166534] text-[#0F172A] flex items-center justify-center font-headline text-headline-sm shrink-0">
-                {dash.username.slice(0, 2).toUpperCase()}
-                <span className="absolute -bottom-1 -right-1 px-1 rounded bg-amber-300 border border-[#B8860B] text-[#0F172A] font-mono text-[10px] font-bold">
-                  {dash.level}
-                </span>
-              </div>
-              <div>
-                <p className="font-headline text-headline-sm leading-tight">
-                  {dash.username}
-                </p>
-                <span className="text-label-sm text-info">View Player Profile →</span>
-              </div>
+              Rejoin
             </button>
+          </div>
+        )}
 
-            <Link
-              href="/leagues"
-              className="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-md bg-light-surface border border-light-outline-variant hover:border-royal-gold transition-colors"
-            >
+        <div className="flex items-center justify-between gap-gutter-md">
+          <div className="w-44 lg:w-72 shrink-0 flex flex-col gap-gutter-md">
+            <Link href="/leagues" className="flex items-center gap-gutter-md p-gutter-md rounded-md bg-light-surface">
               <RankEmblem tier={currentRankTier} size="sm" />
-              <div>
-                <p className="text-label-sm text-secondary-text uppercase leading-none">
-                  Ranked League
-                </p>
-                <p className="font-headline text-label-lg text-royal-gold">
-                  {currentRankTier.name} • {dash.rating.toLocaleString()}
-                </p>
-                <span className="text-[10px] font-bold text-stadium-green">View Leagues →</span>
-              </div>
+              <span>
+                <span className="block font-headline text-headline-sm lg:text-headline-md leading-none">{currentRankTier.name}</span>
+                <span className="block mt-1 text-body-md text-secondary-text">{dash.rating.toLocaleString()} rating</span>
+              </span>
             </Link>
-
             {unclaimedMilestone && (
               <button
                 type="button"
                 onClick={() => setLevelUpModalLevel(unclaimedMilestone.level)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#FEF9E7] border border-royal-gold text-xs font-black text-royal-gold hover:bg-amber-50 transition-colors cursor-pointer"
+                className="flex items-center justify-between gap-gutter-sm min-h-12 px-gutter-lg rounded-md bg-light-surface border-2 border-royal-gold font-semibold text-body-md"
               >
-                <span>🎉 Level {unclaimedMilestone.level} Reward Ready — Claim!</span>
+                Level {unclaimedMilestone.level} reward
+                <span className="text-royal-gold">Claim</span>
               </button>
             )}
-
-            <Link
-              href="/tournaments"
-              className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-md bg-light-surface border border-light-outline-variant hover:border-royal-gold text-label-md font-semibold"
-            >
-              <span className="material-symbols-outlined text-royal-gold text-body-lg">
-                emoji_events
-              </span>
-              <span>Tournaments</span>
-            </Link>
           </div>
 
-          {/* Top-Right Cluster: Resource Counters (Coins & Rating) + Shop Button */}
-          <div className="flex flex-col items-end gap-gutter-sm">
-            <div className="flex items-center gap-gutter-sm">
-              <div className="flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-md bg-light-surface border border-light-outline-variant">
-                <span className="material-symbols-outlined text-royal-gold text-body-lg">
-                  monetization_on
-                </span>
-                <span className="font-mono text-mono-md font-bold tabular-nums">
-                  {dash.coins.toLocaleString()}
-                </span>
-                <span className="text-label-sm text-secondary-text">Coins</span>
-              </div>
-              <div className="flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-md bg-light-surface border border-light-outline-variant">
-                <span className="material-symbols-outlined text-royal-gold text-body-lg">
-                  emoji_events
-                </span>
-                <span className="font-mono text-mono-md font-bold tabular-nums">
-                  {dash.rating.toLocaleString()}
-                </span>
-                <span className="text-label-sm text-secondary-text">Rating</span>
-              </div>
-            </div>
-
-            <Link
-              href="/packs"
-              className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-md bg-amber-300 border-2 border-[#B8860B] text-[#0F172A] font-label font-bold text-label-lg hover:bg-amber-200 shadow-sm"
-            >
-              <span className="material-symbols-outlined text-body-lg">shopping_cart</span>
-              <span>Shop &amp; Packs</span>
-            </Link>
+          <div aria-label="Your best cards" role="group" className="flex-1 min-w-0 flex justify-center items-end pt-gutter-md">
+            {squad.map((card, i) => {
+              const middle = i === 1 || squad.length === 1;
+              return (
+                <Link
+                  key={card.id}
+                  href="/collection"
+                  className={`relative overflow-hidden rounded-md bg-light-surface ${RARITY_EDGE[card.rarity]} ${
+                    middle
+                      ? 'z-10 w-32 lg:w-56 border-4'
+                      : `w-24 lg:w-48 border-[3px] translate-y-3 ${i === 0 ? '-rotate-[7deg] -mr-3 lg:-mr-5' : 'rotate-[7deg] -ml-3 lg:-ml-5'}`
+                  }`}
+                >
+                  <img
+                    src={cardArt(card)}
+                    alt=""
+                    onError={showRoleArt(card.role)}
+                    className={`w-full object-cover object-top ${middle ? 'h-28 lg:h-56' : 'h-20 lg:h-44'}`}
+                  />
+                  <span
+                    className={`flex items-center justify-between gap-1 py-gutter-sm font-headline font-bold leading-none ${
+                      middle ? 'px-gutter-md' : i === 0 ? 'pl-gutter-sm pr-5 lg:pr-8' : 'pr-gutter-sm pl-5 lg:pl-8'
+                    }`}
+                  >
+                    <span className={`truncate ${middle ? 'text-base lg:text-2xl' : 'text-sm lg:text-xl'}`}>{card.playerName}</span>
+                    <span className={`${middle ? 'text-2xl lg:text-4xl text-royal-gold' : 'text-lg lg:text-3xl'}`}>{card.overallRating}</span>
+                  </span>
+                </Link>
+              );
+            })}
           </div>
-        </div>
 
-        {/* CENTER STAGE: Clean Stadium Pitch (with Active Match Rejoin if in progress) */}
-        <div className="relative z-10 flex flex-col items-center gap-gutter-md my-auto py-gutter-md">
-          {dash.activeMatch && (
-            <div className="w-full max-w-xl p-gutter-md rounded-md bg-light-surface border-2 border-success flex items-center justify-between gap-gutter-md">
-              <div>
-                <span className="text-label-sm text-success uppercase font-semibold">
-                  Active Match in Progress (#{dash.activeMatch.matchId})
-                </span>
-                <p className="font-headline text-headline-sm">
-                  {dash.activeMatch.mode} Battle
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => router.push(`/battle/${dash.activeMatch!.matchId}`)}
-                className="px-gutter-lg py-gutter-xs rounded bg-emerald-200 border-2 border-[#166534] text-[#0F172A] font-label font-bold text-label-md"
-              >
-                Rejoin →
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* BOTTOM ROW: Bottom-Left Cluster & Bottom-Right Cluster */}
-        <div className="relative z-10 flex flex-wrap items-end justify-between gap-gutter-md">
-          {/* Bottom-Left Cluster: Primary Battle Trigger + Monthly Events / Pass */}
-          <div className="flex items-center gap-gutter-md">
+          <div className="w-44 lg:w-72 shrink-0 flex flex-col gap-gutter-md">
             <button
               type="button"
               onClick={() => setBattleDrawerOpen(true)}
-              className="inline-flex items-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-gradient-to-b from-amber-200 to-amber-400 border-2 border-[#B8860B] text-[#0F172A] font-headline text-headline-md hover:brightness-95 shadow-lg cursor-pointer"
+              className="min-h-24 lg:min-h-32 px-gutter-xl rounded-md bg-ball-red hover:bg-[#A91824] text-white text-left"
             >
-              <span className="material-symbols-outlined text-display-md">swords</span>
-              <div className="text-left leading-tight">
-                <span className="block">BATTLE</span>
-                <span className="block text-[11px] font-label font-normal opacity-90">
-                  Regular &amp; Ranked
-                </span>
-              </div>
+              <span className="block font-headline font-bold text-[44px] lg:text-[60px] leading-none">Battle</span>
+              <span className="block mt-1 text-body-md lg:text-body-lg">Quick play or ranked</span>
             </button>
-
-            <button
-              type="button"
-              onClick={handleClaimDaily}
-              className="flex flex-col items-center justify-center px-gutter-md py-gutter-sm rounded-md bg-light-surface border border-light-outline-variant hover:border-royal-gold"
-            >
-              <span className="material-symbols-outlined text-stadium-green text-headline-md">
-                calendar_month
-              </span>
-              <span className="text-label-sm font-semibold mt-0.5">
-                Daily Pass
-              </span>
-            </button>
-          </div>
-
-          {/* Bottom-Right Cluster: Deck Builder + 2 Circular Quick-Slots (Potions & Deck Cards) */}
-          <div className="flex items-end gap-gutter-md">
-            <Link
-              href="/deck-builder"
-              className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-light-surface border border-light-outline-variant hover:border-royal-gold font-label font-semibold text-label-md"
-            >
-              <span className="material-symbols-outlined text-royal-gold text-body-lg">
-                layers
-              </span>
-              <span>Deck Builder</span>
+            <Link href="/tournaments" className="flex items-center min-h-12 px-gutter-xl rounded-md bg-light-surface font-semibold text-body-lg">
+              Tournaments
             </Link>
-
-            <div className="flex items-center gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() =>
-                  pushToast(
-                    'info',
-                    'Tactical Potions: Win streaks grant bonus Royale Coins and XP!'
-                  )
-                }
-                title="Potions & Match Boosters"
-                className="w-14 h-14 rounded-full bg-light-surface border-2 border-info flex flex-col items-center justify-center hover:bg-light-surface-container-high"
-              >
-                <span className="material-symbols-outlined text-info text-headline-sm">
-                  science
-                </span>
-                <span className="text-[10px] font-semibold">Potions</span>
-              </button>
-
-              <Link
-                href="/collection"
-                title="Deck Cards & Collection"
-                className="w-14 h-14 rounded-full bg-light-surface border-2 border-royal-gold flex flex-col items-center justify-center hover:bg-light-surface-container-high"
-              >
-                <span className="material-symbols-outlined text-royal-gold text-headline-sm">
-                  style
-                </span>
-                <span className="text-[10px] font-semibold">Cards</span>
-              </Link>
-            </div>
           </div>
         </div>
-      </section>
+
+        <nav aria-label="Lobby" className="self-center flex flex-wrap justify-center gap-1 p-1.5 rounded-md bg-light-surface text-body-lg font-semibold">
+          <Link href="/collection" className={NAV_ITEM}>Cards</Link>
+          <Link href="/deck-builder" className={NAV_ITEM}>Deck builder</Link>
+          <button
+            type="button"
+            onClick={() => pushToast('info', 'Tactical Potions: Win streaks grant bonus Royale Coins and XP!')}
+            className={NAV_ITEM}
+          >
+            Potions
+          </button>
+          <button type="button" onClick={handleClaimDaily} className={NAV_ITEM}>Daily pass</button>
+        </nav>
+      </div>
 
       {/* Battle Selection Drawer */}
       <BattleSelectionDrawer

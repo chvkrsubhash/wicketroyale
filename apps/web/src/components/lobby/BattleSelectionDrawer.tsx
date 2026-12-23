@@ -240,8 +240,8 @@ export function BattleSelectionDrawer({
                 onClick={() => setTab(key)}
                 className={`px-gutter-md py-gutter-xs rounded font-label font-bold text-label-md ${
                   tab === key
-                    ? 'bg-amber-300 border border-[#B8860B] text-[#0F172A]'
-                    : 'text-[#334155] hover:bg-light-surface-container-high'
+                    ? 'bg-royal-gold border border-royal-gold text-primary-text'
+                    : 'text-secondary-text hover:bg-light-surface-container-high'
                 }`}
               >
                 {label}
@@ -252,7 +252,7 @@ export function BattleSelectionDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close Battle Selection"
-            className="w-8 h-8 rounded-sm bg-red-100 border-2 border-[#991B1B] text-[#0F172A] flex items-center justify-center font-bold hover:bg-red-200"
+            className="w-8 h-8 rounded-sm bg-error-crimson/20 border-2 border-error-crimson text-primary-text flex items-center justify-center font-bold hover:bg-error-crimson/40"
           >
             ✕
           </button>
@@ -331,10 +331,10 @@ export function BattleSelectionDrawer({
                 <button
                   type="button"
                   onClick={() => handleQueue('QUICK_PLAY')}
-                  className={`w-full py-gutter-sm rounded font-label font-bold text-label-lg border-2 text-[#0F172A] ${
+                  className={`w-full py-gutter-sm rounded font-label font-bold text-label-lg border-2 text-primary-text ${
                     queuedMode === 'QUICK_PLAY'
-                      ? 'bg-red-100 border-[#991B1B]'
-                      : 'bg-emerald-200 border-[#166534] hover:bg-emerald-300'
+                      ? 'bg-error-crimson/20 border-error-crimson'
+                      : 'bg-stadium-green border-stadium-green hover:opacity-90'
                   }`}
                 >
                   {queuedMode === 'QUICK_PLAY'
@@ -346,7 +346,7 @@ export function BattleSelectionDrawer({
                   type="button"
                   disabled={startingAI}
                   onClick={() => handleStartAI(false)}
-                  className="w-full py-gutter-sm rounded bg-emerald-200 border-2 border-[#166534] text-[#0F172A] font-label font-bold text-label-lg disabled:opacity-50"
+                  className="w-full py-gutter-sm rounded bg-stadium-green border-2 border-stadium-green text-primary-text font-label font-bold text-label-lg disabled:opacity-50"
                 >
                   {startingAI ? 'Starting...' : 'FIND A MATCH'}
                 </button>
@@ -395,10 +395,10 @@ export function BattleSelectionDrawer({
                 <button
                   type="button"
                   onClick={() => handleQueue('RANKED')}
-                  className={`w-full py-gutter-sm rounded font-label font-bold text-label-lg border-2 text-[#0F172A] ${
+                  className={`w-full py-gutter-sm rounded font-label font-bold text-label-lg border-2 text-primary-text ${
                     queuedMode === 'RANKED'
-                      ? 'bg-red-100 border-[#991B1B]'
-                      : 'bg-amber-300 border-[#B8860B] hover:bg-amber-400'
+                      ? 'bg-error-crimson/20 border-error-crimson'
+                      : 'bg-royal-gold border-royal-gold hover:opacity-90'
                   }`}
                 >
                   {queuedMode === 'RANKED'
@@ -410,7 +410,7 @@ export function BattleSelectionDrawer({
                   type="button"
                   disabled={startingAI}
                   onClick={() => handleStartAI(true)}
-                  className="w-full py-gutter-sm rounded bg-amber-300 border-2 border-[#B8860B] text-[#0F172A] font-label font-bold text-label-lg disabled:opacity-50"
+                  className="w-full py-gutter-sm rounded bg-royal-gold border-2 border-royal-gold text-primary-text font-label font-bold text-label-lg disabled:opacity-50"
                 >
                   {startingAI ? 'Starting...' : 'GUIDED TUTORIAL (5 CARDS)'}
                 </button>

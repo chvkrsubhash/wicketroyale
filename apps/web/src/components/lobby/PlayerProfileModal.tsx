@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { CricketCardDTO } from '@wicket-royale/shared-types';
 import { getRankTierForRating } from '@wicket-royale/game-config';
+import { cardArt } from '@/lib/cardArt';
 import { apiFetch, apiFetchWithMeta } from '@/lib/api';
 import { useAppStore } from '@/store/useAppStore';
 import { RankEmblem } from '@/components/progression/RankEmblem';
@@ -281,7 +282,7 @@ export function PlayerProfileModal({
                   {mostUsedCard ? (
                     <>
                       <img
-                        src={mostUsedCard.artworkUrl || '/images/default-player.svg'}
+                        src={cardArt(mostUsedCard)}
                         alt={mostUsedCard.playerName}
                         className="w-16 h-20 rounded object-cover object-top border border-royal-gold shrink-0"
                       />
@@ -317,7 +318,7 @@ export function PlayerProfileModal({
                         className="p-1 rounded bg-light-surface border border-light-outline-variant flex flex-col items-center text-center"
                       >
                         <img
-                          src={c.artworkUrl || '/images/default-player.svg'}
+                          src={cardArt(c)}
                           alt={c.playerName}
                           className="w-9 h-9 rounded-sm object-cover object-top"
                         />

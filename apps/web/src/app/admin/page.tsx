@@ -85,7 +85,7 @@ export default function AdminOverviewPage() {
   return (
     <AdminShell title="Administrator Overview">
       {/* Maintenance Mode Control Panel */}
-      <section className="p-gutter-lg rounded-md bg-white border-2 border-[#B8860B] space-y-4 text-[#0F172A]">
+      <section className="p-gutter-lg rounded-md bg-light-surface-container-low border-2 border-royal-gold space-y-4 text-primary-text">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -95,14 +95,14 @@ export default function AdminOverviewPage() {
               <span
                 className={`px-2 py-0.5 rounded-sm text-xs font-black uppercase border ${
                   maintEnabled
-                    ? 'bg-red-100 border-[#991B1B] text-[#0F172A]'
-                    : 'bg-emerald-100 border-[#166534] text-[#0F172A]'
+                    ? 'bg-error-crimson/20 border-error-crimson text-primary-text'
+                    : 'bg-stadium-green/15 border-stadium-green text-primary-text'
                 }`}
               >
                 {maintEnabled ? 'ACTIVE (Users Blocked)' : 'OFF (Live)'}
               </span>
             </div>
-            <p className="text-xs text-[#334155] mt-0.5">
+            <p className="text-xs text-secondary-text mt-0.5">
               Toggle maintenance mode with a live countdown timer, game news, patch info, and recent cricket data.
             </p>
           </div>
@@ -110,7 +110,7 @@ export default function AdminOverviewPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/maintenance"
-              className="px-3 py-2 rounded-sm border border-slate-300 bg-slate-100 text-xs font-bold text-[#0F172A] hover:bg-slate-200"
+              className="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface-container-high text-xs font-bold text-primary-text hover:bg-light-surface-container-highest"
             >
               Preview Maintenance Page →
             </Link>
@@ -118,10 +118,10 @@ export default function AdminOverviewPage() {
               type="button"
               disabled={savingMaint}
               onClick={() => void saveMaintenance(!maintEnabled)}
-              className={`px-4 py-2 rounded-sm border-2 text-xs font-black text-[#0F172A] cursor-pointer disabled:opacity-50 ${
+              className={`px-4 py-2 rounded-sm border-2 text-xs font-black text-primary-text cursor-pointer disabled:opacity-50 ${
                 maintEnabled
-                  ? 'bg-emerald-200 border-[#166534] hover:bg-emerald-300'
-                  : 'bg-red-100 border-[#991B1B] hover:bg-red-200'
+                  ? 'bg-stadium-green border-stadium-green hover:opacity-90'
+                  : 'bg-error-crimson/20 border-error-crimson hover:bg-error-crimson/40'
               }`}
             >
               {savingMaint
@@ -139,7 +139,7 @@ export default function AdminOverviewPage() {
             <input
               value={maintTitle}
               onChange={(e) => setMaintTitle(e.target.value)}
-              className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-[#0F172A]"
+              className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-primary-text"
             />
           </div>
           <div>
@@ -147,7 +147,7 @@ export default function AdminOverviewPage() {
             <select
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-[#0F172A]"
+              className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-primary-text"
             >
               <option value={15}>15 Minutes</option>
               <option value={30}>30 Minutes</option>
@@ -161,7 +161,7 @@ export default function AdminOverviewPage() {
               rows={2}
               value={gameNews}
               onChange={(e) => setGameNews(e.target.value)}
-              className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-[#0F172A]"
+              className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-primary-text"
             />
           </div>
           <div>
@@ -170,7 +170,7 @@ export default function AdminOverviewPage() {
               rows={2}
               value={updateInfo}
               onChange={(e) => setUpdateInfo(e.target.value)}
-              className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-[#0F172A]"
+              className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-primary-text"
             />
           </div>
           <div className="md:col-span-2">
@@ -178,7 +178,7 @@ export default function AdminOverviewPage() {
             <input
               value={cricketDataNote}
               onChange={(e) => setCricketDataNote(e.target.value)}
-              className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-[#0F172A]"
+              className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-primary-text"
             />
           </div>
         </div>
@@ -188,7 +188,7 @@ export default function AdminOverviewPage() {
             type="button"
             disabled={savingMaint}
             onClick={() => void saveMaintenance(maintEnabled)}
-            className="px-4 py-2 rounded-sm bg-amber-300 border-2 border-[#B8860B] text-xs font-black text-[#0F172A] hover:bg-amber-400 cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-sm bg-royal-gold border-2 border-royal-gold text-xs font-black text-primary-text hover:opacity-90 cursor-pointer disabled:opacity-50"
           >
             Save Maintenance Content
           </button>

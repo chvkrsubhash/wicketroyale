@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face { font-family: 'Barlow'; font-weight: 400; font-display: swap; src: url('/fonts/barlow-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 500; font-display: swap; src: url('/fonts/barlow-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-display: swap; src: url('/fonts/barlow-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; font-display: swap; src: url('/fonts/barlow-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url('/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url('/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2'); }
+
 .wr-rotate { display: none; }
 @media (any-pointer: coarse) and (orientation: portrait) {
   .wr-app { display: none; }
@@ -11,15 +18,15 @@
     inset: 0;
     place-items: center;
     padding: 24px;
-    background: #1e293be8;
-    color: #0f172a;
+    background: #0B1430;
+    color: #F2F4FB;
     text-align: center;
   }
 }
 .wr-rotate-card {
   width: min(24rem, 100%);
   padding: 2rem 1.5rem;
-  background: white;
+  background: #14204A;
   border-radius: 1rem;
   box-shadow: 0 16px 40px #0003;
 }
@@ -35,7 +42,7 @@
 .wr-stumps::before { content: ''; position: absolute; inset: -2px 0 auto; height: 3px; background: #785433; }
 .wr-bat {
   position: absolute; right: 35px; top: 11px; width: 6px; height: 17px;
-  background: #334155; border-radius: 3px; transform-origin: top;
+  background: #C3CDEB; border-radius: 3px; transform-origin: top;
   animation: wr-swing 1.7s ease-in-out infinite;
 }
 .wr-bat::after {
@@ -72,10 +79,10 @@
   max-height: calc(100dvh - 2rem);
   overflow: auto;
   padding: 1.5rem;
-  border: 2px solid #991b1b;
-  border-radius: 2px;
-  background: #ffffff;
-  color: #0f172a;
+  border: 2px solid #FF7A88;
+  border-radius: 14px;
+  background: #14204A;
+  color: #F2F4FB;
   text-align: center;
   box-shadow: 0 16px 48px #0f172a44;
 }
@@ -87,40 +94,40 @@
   height: 2.25rem;
   margin-bottom: .75rem;
   border-radius: 2px;
-  color: #991b1b;
-  background: #fee2e2;
-  border: 1px solid #991b1b;
+  color: #FF7A88;
+  background: #3A1A33;
+  border: 1px solid #FF7A88;
   font-weight: 800;
 }
 
 @layer base {
   html,
   body {
-    background-color: #FFFFFF;
-    color: #0F172A;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #0B1430;
+    color: #F2F4FB;
+    font-family: 'Barlow', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     scroll-behavior: smooth;
   }
 
   *:focus-visible {
-    outline: 2px solid #B8860B;
+    outline: 2px solid #F2C14E;
     outline-offset: 2px;
   }
 
-  /* Clean light scrollbars */
+  /* Scrollbars */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #F8FAFC;
+    background: #0B1430;
   }
   ::-webkit-scrollbar-thumb {
-    background: #CBD5E1;
+    background: #2A3A73;
     border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #94A3B8;
+    background: #C3CDEB;
   }
 }
 
@@ -139,51 +146,51 @@
   vertical-align: middle;
 }
 
-/* White-background theme surface overrides & contrast guarantees */
+/* Night-match theme surface overrides & contrast guarantees */
 aside,
 header,
 footer {
-  background-color: #F8FAFC !important;
-  border-color: #E2E8F0 !important;
+  background-color: #0B1430 !important;
+  border-color: #1E2D61 !important;
 }
 
 article,
 [role="dialog"] > div {
-  background-color: #FFFFFF !important;
+  background-color: #14204A !important;
   box-shadow: none !important;
 }
 
 [role="dialog"] > div,
 .shadow-2xl,
 .shadow-lg {
-  background-color: #FFFFFF !important;
-  border-color: #E2E8F0 !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+  background-color: #14204A !important;
+  border-color: #2A3A73 !important;
+  box-shadow: none !important;
 }
 
 [role="dialog"] {
-  background-color: rgba(15, 23, 42, 0.35) !important;
+  background-color: rgba(4, 8, 22, 0.78) !important;
 }
 
-/* Ensure crisp white text on solid accent buttons/badges */
+/* Dark text on solid accent buttons and badges */
 .bg-royal-gold,
 .bg-stadium-green,
 .bg-error-crimson,
 .bg-success {
-  color: #FFFFFF !important;
+  color: #0B1430 !important;
 }
 
 .bg-royal-gold *,
 .bg-stadium-green *,
 .bg-error-crimson * {
-  color: #FFFFFF !important;
+  color: #0B1430 !important;
 }
 
 /* Hover tint. ":where" gives it the lowest priority, so a button's own background colour always
    wins: otherwise dark buttons turned pale under white text. */
 @layer base {
   :where(button:not(:disabled):hover, tbody tr:hover) {
-    background-color: #F1F5F9;
+    background-color: #1E2D61;
   }
 }
 
@@ -195,47 +202,46 @@ textarea {
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
 }
 
-/* Collector-grade card frame on clean white */
+/* Collector-grade card frame on navy */
 .wr-card-frame {
-  background-color: #FFFFFF !important;
+  background-color: #14204A !important;
   transition: transform 150ms ease, border-color 150ms ease;
 }
 
 .wr-card-frame:hover {
   transform: translateY(-1px);
-  background-color: #FFFFFF !important;
+  background-color: #14204A !important;
 }
 
 .wr-card-legendary,
 .wr-card-mythic {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: none !important;
 }
 
 /* Inputs & Selects */
 input,
 select,
 textarea {
-  background-color: #FFFFFF !important;
-  color: #0F172A !important;
-  border-color: #E2E8F0 !important;
+  background-color: #14204A !important;
+  color: #F2F4FB !important;
+  border-color: #2A3A73 !important;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #64748B !important;
+  color: #A9B4D6 !important;
 }
 
 /* Preserve rarity border colors cleanly */
-.border-rarity-common { border-color: #94A3B8 !important; }
-.border-rarity-rare { border-color: #2563EB !important; }
-.border-rarity-epic { border-color: #7C3AED !important; }
-.border-royal-gold { border-color: #B8860B !important; }
-.border-rarity-mythic { border-color: #BE123C !important; }
+.border-rarity-common { border-color: #B8C2DD !important; }
+.border-rarity-rare { border-color: #6FB1FF !important; }
+.border-rarity-epic { border-color: #C39BFF !important; }
+.border-royal-gold { border-color: #F2C14E !important; }
+.border-rarity-mythic { border-color: #FF6B7D !important; }
 
 /* Links & Info accents */
-a.text-royal-gold,
 a:hover {
-  color: #0284C7;
+  color: #F2C14E;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -247,3 +253,5 @@ a:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+option { background-color: #14204A; color: #F2F4FB; }

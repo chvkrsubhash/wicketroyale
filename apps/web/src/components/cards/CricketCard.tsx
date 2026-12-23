@@ -1,5 +1,6 @@
 'use client';
 
+import { cardArt, showRoleArt } from '@/lib/cardArt';
 import type { CardRarity, CricketCardDTO } from '@wicket-royale/shared-types';
 
 const RARITY_STYLES: Record<
@@ -67,10 +68,10 @@ export function CricketCard({
   return (
     <article
       onClick={onClick}
-      className={`wr-card-frame ${rarityElevation} rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-sm ${
+      className={`wr-card-frame ${rarityElevation} rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-sm overflow-hidden ${
         locked
           ? 'border border-dashed border-light-outline-variant dark:border-dark-outline-variant opacity-80'
-          : `border-2 ${style.border}`
+          : `border-[3px] ${style.border}`
       } ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center justify-between gap-gutter-xs">
@@ -91,7 +92,7 @@ export function CricketCard({
                   onToggleFavourite();
                 }}
                 aria-label={favourite ? 'Remove from favourites' : 'Add to favourites'}
-                className="text-royal-gold hover:opacity-80"
+                className="text-royal-gold rounded hover:opacity-80"
               >
                 <span className="material-symbols-outlined text-body-md">
                   {favourite ? 'star' : 'star_outline'}
@@ -108,19 +109,17 @@ export function CricketCard({
       </div>
 
       <img
-        src={card.artworkUrl || '/images/default-player.svg'}
+        src={cardArt(card)}
         alt={card.playerName}
-        onError={(e) => {
-          (e.currentTarget as HTMLImageElement).src = '/images/default-player.svg';
-        }}
-        className={`w-full h-40 object-cover object-top rounded border ${
-          locked ? 'grayscale border-dark-outline-variant' : 'border-dark-outline-variant'
+        onError={showRoleArt(card.role)}
+        className={`w-full h-40 object-cover object-top rounded ${
+          locked ? 'grayscale brightness-[.6]' : ''
         }`}
       />
 
       <div className="flex items-baseline justify-between gap-gutter-xs">
         <h3 className="font-headline text-headline-sm truncate">{card.playerName}</h3>
-        <span className="font-mono text-mono-lg text-royal-gold tabular-nums font-bold">
+        <span className={`font-mono text-[40px] leading-none tabular-nums font-bold ${locked ? 'text-light-outline' : style.text}`}>
           {card.overallRating}
         </span>
       </div>

@@ -30,9 +30,9 @@ export function ErrorCard({ message, retry = false, onAction }: {
       onCancel={(event) => { event.preventDefault(); if (!retry) onAction(); }}
       className="wr-error-card">
       <span aria-hidden="true" className="wr-error-mark">!</span>
-      <h2 id={title} className="font-headline text-xl font-bold text-[#0F172A]">{retry ? 'Unable to load' : 'Something went wrong'}</h2>
-      <p id={description} className="my-3 break-words text-sm text-[#1E293B] font-medium">{message}</p>
-      <button type="button" onClick={onAction} className="rounded-sm bg-red-100 border-2 border-[#991B1B] px-5 py-2 font-bold text-[#0F172A] hover:bg-red-200 transition-colors cursor-pointer">
+      <h2 id={title} className="font-headline text-xl font-bold text-primary-text">{retry ? 'Unable to load' : 'Something went wrong'}</h2>
+      <p id={description} className="my-3 break-words text-sm text-primary-text font-medium">{message}</p>
+      <button type="button" onClick={onAction} className="rounded-sm bg-error-crimson/20 border-2 border-error-crimson px-5 py-2 font-bold text-primary-text hover:bg-error-crimson/40 transition-colors cursor-pointer">
         {retry ? 'Try again' : 'Dismiss'}
       </button>
     </dialog>

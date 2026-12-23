@@ -22,7 +22,7 @@ export function WicketRoyaleLoader({
 
   return (
     <div role="status" aria-live="polite" className={fullScreen
-      ? 'fixed inset-0 z-50 grid place-items-center overflow-auto bg-white p-4 text-center'
+      ? 'fixed inset-0 z-50 grid place-items-center overflow-auto bg-light-surface-container-low p-4 text-center'
       : 'grid place-items-center p-4 text-center'}>
       {opening && (
         <picture className="absolute inset-0 animate-[pulse_3s_ease-in-out_infinite]">
@@ -32,7 +32,7 @@ export function WicketRoyaleLoader({
         </picture>
       )}
       <div className={opening
-        ? 'relative self-end mb-2 rounded-xl bg-white px-6 py-3'
+        ? 'relative self-end mb-2 rounded-xl bg-light-surface-container-low px-6 py-3'
         : 'relative max-w-md'}>
         {!opening && (
           <div aria-hidden="true" className="wr-cricket">
@@ -41,8 +41,8 @@ export function WicketRoyaleLoader({
             <span className="wr-ball" />
           </div>
         )}
-        <p className="font-headline font-bold text-slate-900">{message}</p>
-        {subMessage && <p className="mt-1 text-sm text-slate-600">{subMessage}</p>}
+        <p className="font-headline font-bold text-primary-text">{message}</p>
+        {subMessage && <p className="mt-1 text-sm text-secondary-text">{subMessage}</p>}
         {onCancel && (
           <button
             type="button"

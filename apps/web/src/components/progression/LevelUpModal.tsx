@@ -69,7 +69,7 @@ export function LevelUpModal({ open, level, onClose, onClaimed }: LevelUpModalPr
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="level-up-title"
@@ -81,7 +81,7 @@ export function LevelUpModal({ open, level, onClose, onClaimed }: LevelUpModalPr
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 8 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-xl bg-white border-2 border-[#B8860B] shadow-2xl p-6 text-center overflow-visible"
+            className="relative w-full max-w-md rounded-xl bg-light-surface-container-low border-2 border-royal-gold shadow-2xl p-6 text-center overflow-visible"
           >
             {/* Celebratory Particle Bursts */}
             {!prefersReduced &&
@@ -96,45 +96,45 @@ export function LevelUpModal({ open, level, onClose, onClaimed }: LevelUpModalPr
                 />
               ))}
 
-            <div className="mx-auto mb-3 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FEF9E7] border-2 border-[#B8860B] shadow-sm">
-              <span className="text-2xl font-black text-[#B8860B]">{level}</span>
+            <div className="mx-auto mb-3 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-royal-gold/15 border-2 border-royal-gold shadow-sm">
+              <span className="text-2xl font-black text-royal-gold">{level}</span>
             </div>
 
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#166534]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-stadium-green">
               Milestone Unlocked
             </p>
             <h2
               id="level-up-title"
-              className="mt-1 text-2xl font-black tracking-tight text-slate-900"
+              className="mt-1 text-2xl font-black tracking-tight text-primary-text"
             >
               LEVEL UP!
             </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              You reached <span className="font-bold text-slate-900">Level {level}</span>!
+            <p className="mt-1 text-xs text-secondary-text">
+              You reached <span className="font-bold text-primary-text">Level {level}</span>!
               {milestone ? ` Claim your milestone rewards below.` : ''}
             </p>
 
             {/* Unlocked Rewards Breakdown */}
-            <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-left space-y-2.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="mt-5 rounded-lg border border-light-outline-variant bg-light-surface-container-high p-4 text-left space-y-2.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-secondary-text">
                 Unlocked Rewards
               </div>
 
-              <div className="flex items-center justify-between rounded-md bg-white border border-slate-200 px-3 py-2">
-                <span className="text-xs font-semibold text-slate-700">Royal Coins</span>
-                <span className="text-sm font-black text-[#B8860B]">
+              <div className="flex items-center justify-between rounded-md bg-light-surface-container-low border border-light-outline-variant px-3 py-2">
+                <span className="text-xs font-semibold text-secondary-text">Royal Coins</span>
+                <span className="text-sm font-black text-royal-gold">
                   +{milestone?.rewardCoins ?? 200} Coins
                 </span>
               </div>
 
               {milestone?.rewardCardRarity && (
-                <div className="flex items-center justify-between rounded-md bg-white border border-slate-200 px-3 py-2">
-                  <span className="text-xs font-semibold text-slate-700">Player Card Drop</span>
+                <div className="flex items-center justify-between rounded-md bg-light-surface-container-low border border-light-outline-variant px-3 py-2">
+                  <span className="text-xs font-semibold text-secondary-text">Player Card Drop</span>
                   <span
                     className={`text-xs font-black uppercase px-2 py-0.5 rounded ${
                       milestone.rewardCardRarity === 'EPIC'
-                        ? 'bg-purple-100 text-purple-800 border border-purple-300'
-                        : 'bg-sky-100 text-sky-800 border border-sky-300'
+                        ? 'bg-rarity-epic/15 text-rarity-epic border border-rarity-epic'
+                        : 'bg-info/15 text-info border border-info'
                     }`}
                   >
                     1x {milestone.rewardCardRarity} Card
@@ -143,9 +143,9 @@ export function LevelUpModal({ open, level, onClose, onClaimed }: LevelUpModalPr
               )}
 
               {milestone?.rewardPackSlug && (
-                <div className="flex items-center justify-between rounded-md bg-white border border-slate-200 px-3 py-2">
-                  <span className="text-xs font-semibold text-slate-700">Bonus Pack</span>
-                  <span className="text-xs font-black uppercase px-2 py-0.5 rounded bg-emerald-100 text-[#166534] border border-emerald-300">
+                <div className="flex items-center justify-between rounded-md bg-light-surface-container-low border border-light-outline-variant px-3 py-2">
+                  <span className="text-xs font-semibold text-secondary-text">Bonus Pack</span>
+                  <span className="text-xs font-black uppercase px-2 py-0.5 rounded bg-stadium-green/15 text-stadium-green border border-stadium-green">
                     1x Card Opener Pack
                   </span>
                 </div>
@@ -153,15 +153,15 @@ export function LevelUpModal({ open, level, onClose, onClaimed }: LevelUpModalPr
             </div>
 
             {claimedResult && claimedResult.cardsAwarded.length > 0 && (
-              <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-left">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#166534] mb-1">
+              <div className="mt-3 rounded-lg border border-stadium-green bg-stadium-green/15 p-3 text-left">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-stadium-green mb-1">
                   Cards Added to Collection
                 </div>
                 <div className="space-y-1">
                   {claimedResult.cardsAwarded.map((c, i) => (
                     <div key={`${c.cardId}-${i}`} className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-900">{c.name}</span>
-                      <span className="text-[10px] font-bold uppercase text-slate-600">{c.rarity}</span>
+                      <span className="font-bold text-primary-text">{c.name}</span>
+                      <span className="text-[10px] font-bold uppercase text-secondary-text">{c.rarity}</span>
                     </div>
                   ))}
                 </div>
@@ -169,7 +169,7 @@ export function LevelUpModal({ open, level, onClose, onClaimed }: LevelUpModalPr
             )}
 
             {error && (
-              <p className="mt-3 rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-700">
+              <p className="mt-3 rounded-md bg-error-crimson/20 border border-error-crimson px-3 py-2 text-xs font-medium text-light-error">
                 {error}
               </p>
             )}
@@ -180,7 +180,7 @@ export function LevelUpModal({ open, level, onClose, onClaimed }: LevelUpModalPr
                   type="button"
                   disabled={claiming}
                   onClick={handleClaim}
-                  className="flex-1 rounded-lg bg-[#166534] hover:bg-[#14532D] disabled:opacity-60 px-4 py-2.5 text-sm font-black text-white transition-colors cursor-pointer"
+                  className="flex-1 rounded-lg bg-stadium-green hover:opacity-90 disabled:opacity-60 px-4 py-2.5 text-sm font-black text-white transition-colors cursor-pointer"
                 >
                   {claiming ? 'Claiming...' : 'Claim Reward'}
                 </button>
@@ -188,7 +188,7 @@ export function LevelUpModal({ open, level, onClose, onClaimed }: LevelUpModalPr
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="flex-1 rounded-lg bg-[#B8860B] hover:bg-[#9A7009] px-4 py-2.5 text-sm font-black text-white transition-colors cursor-pointer"
+                  className="flex-1 rounded-lg bg-royal-gold hover:opacity-90 px-4 py-2.5 text-sm font-black text-white transition-colors cursor-pointer"
                 >
                   Awesome! Continue
                 </button>
@@ -196,7 +196,7 @@ export function LevelUpModal({ open, level, onClose, onClaimed }: LevelUpModalPr
               <button
                 type="button"
                 onClick={handleClose}
-                className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-600 transition-colors cursor-pointer"
+                className="rounded-lg border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container-highest px-4 py-2.5 text-xs font-bold text-secondary-text transition-colors cursor-pointer"
               >
                 Close
               </button>

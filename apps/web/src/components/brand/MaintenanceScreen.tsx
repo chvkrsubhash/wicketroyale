@@ -47,20 +47,20 @@ export function MaintenanceScreen({
   const countdown = formatCountdown(remaining);
 
   return (
-    <main className="relative min-h-screen p-4 sm:p-6 lg:p-8 flex items-center justify-center text-[#0F172A]">
+    <main className="relative min-h-screen p-4 sm:p-6 lg:p-8 flex items-center justify-center text-primary-text">
       <StadiumArenaBackground />
 
       <div className="relative z-10 w-full max-w-4xl space-y-5">
         {/* Main Header + Countdown Timer */}
-        <section className="rounded-xl border-2 border-[#B8860B] bg-white/95 p-6 shadow-xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-sm border border-[#B8860B] bg-amber-100 px-3 py-1 text-xs font-black uppercase tracking-wider text-[#0F172A]">
+        <section className="rounded-xl border-2 border-royal-gold bg-light-surface-container-low p-6 shadow-xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-sm border border-royal-gold bg-royal-gold/20 px-3 py-1 text-xs font-black uppercase tracking-wider text-primary-text">
             <span>Pitch Maintenance Mode</span>
           </div>
 
-          <h1 className="mt-3 font-headline text-2xl sm:text-3xl font-black text-[#0F172A]">
+          <h1 className="mt-3 font-headline text-2xl sm:text-3xl font-black text-primary-text">
             {data.title}
           </h1>
-          <p className="mt-1 text-sm font-medium text-[#334155]">
+          <p className="mt-1 text-sm font-medium text-secondary-text">
             Our groundskeepers are preparing the stadium pitch. Matches will resume shortly.
           </p>
 
@@ -75,19 +75,19 @@ export function MaintenanceScreen({
                 ].map(([label, val]) => (
                   <div
                     key={label}
-                    className="min-w-[78px] rounded-md border-2 border-[#B8860B] bg-[#FEF9E7] px-3 py-2.5 shadow-sm"
+                    className="min-w-[78px] rounded-md border-2 border-royal-gold bg-royal-gold/15 px-3 py-2.5 shadow-sm"
                   >
-                    <div className="font-mono text-2xl sm:text-3xl font-black text-[#0F172A] tabular-nums">
+                    <div className="font-mono text-2xl sm:text-3xl font-black text-primary-text tabular-nums">
                       {val}
                     </div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#334155]">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-secondary-text">
                       {label}
                     </div>
                   </div>
                 ))}
               </>
             ) : (
-              <div className="rounded-md border-2 border-[#166534] bg-emerald-100 px-5 py-2.5 text-sm font-black text-[#0F172A]">
+              <div className="rounded-md border-2 border-stadium-green bg-stadium-green/15 px-5 py-2.5 text-sm font-black text-primary-text">
                 Resuming Shortly — Refresh to Check Stadium Status
               </div>
             )}
@@ -98,7 +98,7 @@ export function MaintenanceScreen({
               <button
                 type="button"
                 onClick={onRefresh}
-                className="rounded-md border-2 border-[#166534] bg-emerald-200 px-5 py-2 text-xs font-black text-[#0F172A] hover:bg-emerald-300 cursor-pointer"
+                className="rounded-md border-2 border-stadium-green bg-stadium-green px-5 py-2 text-xs font-black text-primary-text hover:opacity-90 cursor-pointer"
               >
                 Refresh Status
               </button>
@@ -108,30 +108,30 @@ export function MaintenanceScreen({
 
         {/* News & Update Info */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <article className="rounded-xl border-2 border-[#B8860B] bg-white/95 p-5 shadow-md space-y-2">
+          <article className="rounded-xl border-2 border-royal-gold bg-light-surface-container-low p-5 shadow-md space-y-2">
             <div className="flex items-center gap-2">
-              <span className="rounded-sm bg-amber-200 border border-[#B8860B] px-2 py-0.5 text-[10px] font-black uppercase text-[#0F172A]">
+              <span className="rounded-sm bg-royal-gold border border-royal-gold px-2 py-0.5 text-[10px] font-black uppercase text-primary-text">
                 Game News
               </span>
-              <h2 className="font-headline text-base font-black text-[#0F172A]">
+              <h2 className="font-headline text-base font-black text-primary-text">
                 Latest from Wicket Royale
               </h2>
             </div>
-            <p className="text-sm text-[#1E293B] leading-relaxed whitespace-pre-line">
+            <p className="text-sm text-primary-text leading-relaxed whitespace-pre-line">
               {data.gameNews}
             </p>
           </article>
 
-          <article className="rounded-xl border-2 border-[#166534] bg-white/95 p-5 shadow-md space-y-2">
+          <article className="rounded-xl border-2 border-stadium-green bg-light-surface-container-low p-5 shadow-md space-y-2">
             <div className="flex items-center gap-2">
-              <span className="rounded-sm bg-emerald-200 border border-[#166534] px-2 py-0.5 text-[10px] font-black uppercase text-[#0F172A]">
+              <span className="rounded-sm bg-stadium-green border border-stadium-green px-2 py-0.5 text-[10px] font-black uppercase text-primary-text">
                 Update Info
               </span>
-              <h2 className="font-headline text-base font-black text-[#0F172A]">
+              <h2 className="font-headline text-base font-black text-primary-text">
                 What&apos;s New in This Patch
               </h2>
             </div>
-            <p className="text-sm text-[#1E293B] leading-relaxed whitespace-pre-line">
+            <p className="text-sm text-primary-text leading-relaxed whitespace-pre-line">
               {data.updateInfo}
             </p>
           </article>
