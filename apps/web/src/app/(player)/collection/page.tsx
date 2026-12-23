@@ -177,7 +177,7 @@ export default function CollectionPage() {
                 </span>
                 <h2 className="font-headline text-headline-md mt-1">{selectedCard.playerName}</h2>
                 <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {selectedCard.country} ({selectedCard.countryCode}) • {selectedCard.role.replace('_', ' ')} • Era ({selectedCard.era})
+                  {selectedCard.country} ({selectedCard.countryCode}) • {selectedCard.role.replace('_', ' ')}{selectedCard.era && ` • ${selectedCard.era}`}
                 </p>
               </div>
               <button

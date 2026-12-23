@@ -32,6 +32,8 @@ export interface IMatch extends Document {
   rewardsProcessed: boolean;
   ratingProcessed: boolean;
   snapshotJson: string | null;
+  stateVersion: number | null;
+  lastSeen: Record<string, number>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -63,6 +65,10 @@ const matchSchema = new Schema<IMatch>(
     rewardsProcessed: { type: Boolean, default: false },
     ratingProcessed: { type: Boolean, default: false },
     snapshotJson: { type: String, default: null },
+    // Guards against two server instances saving over each other.
+    stateVersion: { type: Number, default: null },
+    // userId -> last time that player's client asked for the match.
+    lastSeen: { type: Schema.Types.Mixed, default: {} },
   },
   { timestamps: true, collection: 'matches' }
 );

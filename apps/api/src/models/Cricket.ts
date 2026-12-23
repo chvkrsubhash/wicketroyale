@@ -46,7 +46,7 @@ export interface ICricketPlayer extends Document {
   battingStyle: string;
   bowlingStyle: string | null;
   internationalDebutDate: string | null;
-  careerStartYear: number;
+  careerStartYear: number | null;
   careerEndYear: number | null;
   active: boolean;
   biography: string;
@@ -88,7 +88,7 @@ const cricketPlayerSchema = new Schema<ICricketPlayer>(
     battingStyle: { type: String, default: 'Right-hand bat' },
     bowlingStyle: { type: String, default: null },
     internationalDebutDate: { type: String, default: null },
-    careerStartYear: { type: Number, required: true },
+    careerStartYear: { type: Number, default: null },
     careerEndYear: { type: Number, default: null },
     active: { type: Boolean, default: true, index: true },
     biography: { type: String, default: '' },

@@ -179,10 +179,12 @@ article,
   color: #FFFFFF !important;
 }
 
-/* Subtle hover tint on interactive buttons and table rows */
-button:not(:disabled):not(.bg-royal-gold):not(.bg-stadium-green):not(.bg-error-crimson):hover,
-tbody tr:hover {
-  background-color: #F1F5F9;
+/* Hover tint. ":where" gives it the lowest priority, so a button's own background colour always
+   wins: otherwise dark buttons turned pale under white text. */
+@layer base {
+  :where(button:not(:disabled):hover, tbody tr:hover) {
+    background-color: #F1F5F9;
+  }
 }
 
 button,

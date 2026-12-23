@@ -9,6 +9,7 @@ import {
   REWARD_CONFIG,
 } from '@wicket-royale/game-config';
 import {
+  applyToss,
   chooseAIAttribute,
   createMatch,
   expireMatchByDuration,
@@ -16,8 +17,11 @@ import {
   generateTutorialHint,
   getBlockedStat,
   handleTurnTimeout,
+  isBotTurn,
+  nextAutomaticActionAt,
   sanitizeMatchStateForPlayer,
   selectAttribute,
+  startClocksAt,
   surrenderMatch,
   type EngineMatchState,
 } from '@wicket-royale/game-engine';
@@ -36,26 +40,37 @@ import { logger } from '../config/logger.js';
 import { getEligibleCardPool, getPlayerOwnedCardsForMatch } from './card.service.js';
 import { AppError } from '../utils/response.js';
 
-interface ActiveMatchEntry {
+/** A player whose client has not asked for the match for this long is shown as reconnecting. */
+const PRESENCE_TIMEOUT_MS = 12_000;
+const PRESENCE_WRITE_MS = 4_000;
+const MAX_SAVE_ATTEMPTS = 6;
+
+interface LoadedMatch {
   engine: EngineMatchState;
-  aiDifficulty?: AIDifficulty;
-  eligiblePool: CricketCardDTO[];
-  turnTimer?: NodeJS.Timeout;
-  matchDurationTimer?: NodeJS.Timeout;
-  disconnectTimers: Map<string, NodeJS.Timeout>;
-  resolvingLock: boolean;
+  rewardsProcessed: boolean;
 }
 
+/**
+ * The saved match in MongoDB is the only source of truth.
+ *
+ * On Vercel, requests for one match can reach different server instances, and an instance may be paused
+ * between requests. So nothing here relies on memory or on timers firing: every request first plays any
+ * move that is already due (`advance`), then saves only if nobody else changed the match meanwhile.
+ * Timers are just a convenience that pushes updates sooner while an instance stays awake.
+ */
 class MatchService {
-  private activeMatches = new Map<string, ActiveMatchEntry>();
+  private wakeTimers = new Map<string, NodeJS.Timeout>();
   private io: SocketIOServer | null = null;
 
   attachSocketServer(io: SocketIOServer) {
     this.io = io;
   }
 
-  getActiveMatchCount(): number {
-    return this.activeMatches.size;
+  getActiveMatchCount(): Promise<number> {
+    return MatchModel.countDocuments({
+      state: 'WAITING_FOR_SELECTION',
+      updatedAt: { $gte: new Date(Date.now() - 15 * 60 * 1000) },
+    });
   }
 
   async startPracticeMatch(params: {
@@ -175,24 +190,8 @@ class MatchService {
       startingPlayerId: params.isTutorial ? params.userId : undefined,
     });
 
-    const entry: ActiveMatchEntry = {
-      engine,
-      aiDifficulty: params.difficulty,
-      eligiblePool: pool,
-      disconnectTimers: new Map(),
-      resolvingLock: false,
-    };
-    this.activeMatches.set(matchId, entry);
-
-    await this.persistMatchSnapshot(engine);
-    if (engine.tossCompleted) {
-      this.scheduleTurnTimer(matchId);
-      this.scheduleMatchDurationTimer(matchId);
-      if (engine.activePlayerId.startsWith('AI_')) {
-        setTimeout(() => void this.executeAITurn(matchId), 1200);
-      }
-    }
-
+    engine.aiDifficulty = params.difficulty;
+    await this.createSavedMatch(engine);
     return this.getSanitizedState(matchId, params.userId);
   }
 
@@ -281,19 +280,8 @@ class MatchService {
       player1Deck,
     });
 
-    this.activeMatches.set(matchId, {
-      engine,
-      aiDifficulty: difficulty,
-      eligiblePool: pool,
-      disconnectTimers: new Map(),
-      resolvingLock: false,
-    });
-
-    await this.persistMatchSnapshot(engine);
-    if (engine.tossCompleted) {
-      this.scheduleTurnTimer(matchId);
-      this.scheduleMatchDurationTimer(matchId);
-    }
+    engine.aiDifficulty = difficulty;
+    await this.createSavedMatch(engine);
 
     return { matchId, botUsername, botRating };
   }
@@ -360,119 +348,43 @@ class MatchService {
       player2Deck,
     });
 
-    this.activeMatches.set(matchId, {
-      engine,
-      eligiblePool: pool,
-      disconnectTimers: new Map(),
-      resolvingLock: false,
-    });
-
-    await this.persistMatchSnapshot(engine);
-    if (engine.tossCompleted) {
-      this.scheduleTurnTimer(matchId);
-      this.scheduleMatchDurationTimer(matchId);
-    }
-    this.broadcastMatchState(matchId);
+    await this.createSavedMatch(engine);
+    this.broadcastMatchState(engine);
     return matchId;
   }
 
-  async performPreMatchToss(
-    matchId: string,
-    userId: string,
-    call: 'HEADS' | 'TAILS'
-  ) {
-    const entry = this.activeMatches.get(matchId);
-    if (!entry) {
-      throw new AppError(404, 'MATCH_NOT_FOUND', 'Active match not found');
-    }
-    const engine = entry.engine;
-    if (engine.tossCompleted || engine.roundHistory.length > 0) {
-      return this.getSanitizedState(matchId, userId);
-    }
+  async performPreMatchToss(matchId: string, userId: string, call: 'HEADS' | 'TAILS') {
+    const engine = await this.update(matchId, (match, now) => {
+      this.assertParticipant(match, userId);
+      if (match.tossCompleted) return null;
+      const side = crypto.randomInt(0, 2) === 0 ? 'HEADS' : 'TAILS';
+      const other =
+        match.player1.userId === userId ? match.player2.userId : match.player1.userId;
+      return applyToss(match, { side, winnerId: side === call ? userId : other, now });
+    });
+    return this.toClientState(engine, userId);
+  }
 
-    const isP1 = userId === engine.player1.userId;
-    const isP2 = userId === engine.player2.userId;
-    if (!isP1 && !isP2) {
-      throw new AppError(403, 'FORBIDDEN', 'Not a participant in this match');
-    }
-
-    const coin: 'HEADS' | 'TAILS' = crypto.randomInt(0, 2) === 0 ? 'HEADS' : 'TAILS';
-    const callerWon = coin === call;
-    const winner = callerWon
-      ? isP1
-        ? engine.player1
-        : engine.player2
-      : isP1
-      ? engine.player2
-      : engine.player1;
-
-    const now = Date.now();
-    const timerMs =
-      engine.rules.turnTimerSeconds > 0 ? engine.rules.turnTimerSeconds * 1000 : 0;
-
-    engine.tossSide = coin;
-    engine.tossWinnerId = winner.userId;
-    engine.tossWinnerName = winner.username;
-    engine.tossCompleted = true;
-    engine.activePlayerId = winner.userId;
-    engine.startedAt = now;
-    engine.matchDeadlineAt =
-      engine.rules.maxDurationSeconds > 0
-        ? now + engine.rules.maxDurationSeconds * 1000
-        : 0;
-    engine.turnStartedAt = now;
-    engine.turnDeadlineAt = timerMs > 0 ? now + timerMs : 0;
-    engine.recentLogs = [
-      `Coin Toss (${coin}): ${winner.username} won the toss and gets the first try!`,
-      ...engine.recentLogs.filter((l) => !l.startsWith('Coin Toss')),
-    ].slice(0, 20);
-
-    await this.persistMatchSnapshot(engine);
-    this.scheduleTurnTimer(matchId);
-    this.scheduleMatchDurationTimer(matchId);
-    this.broadcastMatchState(matchId);
-
-    if (winner.isAI) {
-      setTimeout(() => void this.executeAITurn(matchId), 1400);
-    }
-
-    return this.getSanitizedState(matchId, userId);
+  /** The player pressed "Start Round 1". Only a bot can be made to start early; a person gets the full wait. */
+  async beginFirstRound(matchId: string, userId: string) {
+    const engine = await this.update(matchId, (match, now) => {
+      this.assertParticipant(match, userId);
+      const againstBot = match.player1.isAI || match.player2.isAI;
+      const waiting =
+        match.tossCompleted && match.roundHistory.length === 0 && match.turnStartedAt > now;
+      if (!againstBot || !waiting) return null;
+      return { ...startClocksAt(match, now), stateVersion: match.stateVersion + 1 };
+    });
+    return this.toClientState(engine, userId);
   }
 
   async getSanitizedState(matchId: string, viewerUserId: string) {
-    let entry = this.activeMatches.get(matchId);
-    if (!entry) {
-      // Recover from DB snapshot if server restarted
-      const doc = await MatchModel.findOne({ matchId }).lean();
-      if (!doc || !doc.snapshotJson) {
-        throw new AppError(404, 'MATCH_NOT_FOUND', 'Match not found');
-      }
-      const recovered = JSON.parse(doc.snapshotJson) as EngineMatchState;
-      entry = {
-        engine: recovered,
-        eligiblePool: [],
-        disconnectTimers: new Map(),
-        resolvingLock: false,
-      };
-      if (recovered.state !== 'MATCH_COMPLETED' && recovered.state !== 'MATCH_CANCELLED') {
-        this.activeMatches.set(matchId, entry);
-      }
-    }
-
-    const topCard =
-      entry.engine.player1.userId === viewerUserId
-        ? entry.engine.player1.deck[0]
-        : entry.engine.player2.deck[0];
-
-    const hint =
-      entry.engine.mode === 'TUTORIAL' &&
-      topCard &&
-      entry.engine.activePlayerId === viewerUserId &&
-      entry.engine.state === 'WAITING_FOR_SELECTION'
-        ? generateTutorialHint(topCard, entry.engine.roundNumber)
-        : undefined;
-
-    return sanitizeMatchStateForPlayer(entry.engine, viewerUserId, hint);
+    const engine = await this.update(matchId, (match) => {
+      this.assertParticipant(match, viewerUserId);
+      return null;
+    });
+    await this.markSeen(matchId, viewerUserId);
+    return this.toClientState(engine, viewerUserId);
   }
 
   async submitAttributeSelection(params: {
@@ -481,235 +393,254 @@ class MatchService {
     stat: StatKey;
     roundId?: string;
   }) {
-    const entry = this.activeMatches.get(params.matchId);
-    if (!entry) {
-      throw new AppError(404, 'MATCH_NOT_FOUND', 'Active match not found');
-    }
-    if (entry.resolvingLock) {
-      throw new AppError(409, 'ROUND_IN_PROGRESS', 'Round is already being resolved');
-    }
-
-    entry.resolvingLock = true;
-    try {
-      const { match: updated, roundResult } = selectAttribute(entry.engine, {
+    const engine = await this.update(params.matchId, (match, now) => {
+      this.assertParticipant(match, params.actorId);
+      if (!match.tossCompleted) {
+        throw new AppError(409, 'TOSS_PENDING', 'Finish the coin toss first');
+      }
+      return selectAttribute(match, {
         actorId: params.actorId,
         stat: params.stat,
         roundId: params.roundId,
-      });
-
-      entry.engine = updated;
-      if (entry.turnTimer) {
-        clearTimeout(entry.turnTimer);
-      }
-
-      await this.persistRoundAndMatch(updated, roundResult);
-
-      if (updated.state === 'MATCH_COMPLETED') {
-        await this.finalizeCompletedMatch(updated);
-      } else {
-        this.scheduleTurnTimer(params.matchId);
-        if (updated.activePlayerId.startsWith('AI_')) {
-          setTimeout(() => void this.executeAITurn(params.matchId), 1100);
-        }
-      }
-
-      this.broadcastRoundEvents(params.matchId, roundResult);
-      return this.getSanitizedState(params.matchId, params.actorId);
-    } catch (err) {
-      if (err instanceof AppError) throw err;
-      throw new AppError(400, 'GAME_ACTION_REJECTED', (err as Error).message);
-    } finally {
-      entry.resolvingLock = false;
-    }
+        now,
+      }).match;
+    });
+    return this.toClientState(engine, params.actorId);
   }
 
   async surrender(matchId: string, userId: string) {
-    const entry = this.activeMatches.get(matchId);
-    if (!entry) {
-      throw new AppError(404, 'MATCH_NOT_FOUND', 'Active match not found');
-    }
-    if (entry.turnTimer) clearTimeout(entry.turnTimer);
-    if (entry.matchDurationTimer) clearTimeout(entry.matchDurationTimer);
-
-    const updated = surrenderMatch(entry.engine, userId);
-    entry.engine = updated;
-    await this.persistMatchSnapshot(updated);
-    await this.finalizeCompletedMatch(updated);
-    this.broadcastMatchState(matchId);
-    return this.getSanitizedState(matchId, userId);
+    const engine = await this.update(matchId, (match, now) => {
+      this.assertParticipant(match, userId);
+      return match.state === 'MATCH_COMPLETED' ? null : surrenderMatch(match, userId, now);
+    });
+    return this.toClientState(engine, userId);
   }
 
+  /**
+   * A dropped live connection is normal on serverless hosting, and the client keeps playing over HTTP.
+   * So a player forfeits only if their client has really gone quiet for the whole grace period.
+   */
   handlePlayerDisconnect(matchId: string, userId: string) {
-    const entry = this.activeMatches.get(matchId);
-    if (!entry || entry.engine.state === 'MATCH_COMPLETED') return;
-
-    if (entry.engine.player1.userId === userId) entry.engine.player1.connected = false;
-    if (entry.engine.player2.userId === userId) entry.engine.player2.connected = false;
-
-    this.io?.to(`match:${matchId}`).emit('match:opponent-disconnected', {
-      userId,
-      graceSeconds: entry.engine.rules.disconnectGraceSeconds,
-    });
-
-    const existingTimer = entry.disconnectTimers.get(userId);
-    if (existingTimer) clearTimeout(existingTimer);
-
-    const timer = setTimeout(async () => {
-      const current = this.activeMatches.get(matchId);
-      if (!current || current.engine.state === 'MATCH_COMPLETED') return;
-      const p =
-        current.engine.player1.userId === userId
-          ? current.engine.player1
-          : current.engine.player2;
-      if (!p.connected) {
-        current.engine = forfeitByDisconnect(current.engine, userId);
-        await this.persistMatchSnapshot(current.engine);
-        await this.finalizeCompletedMatch(current.engine);
-        this.broadcastMatchState(matchId);
-      }
-    }, entry.engine.rules.disconnectGraceSeconds * 1000);
-
-    entry.disconnectTimers.set(userId, timer);
+    void this.load(matchId)
+      .then(({ engine }) => {
+        if (engine.state === 'MATCH_COMPLETED' || engine.player1.isAI || engine.player2.isAI) return;
+        const graceMs = engine.rules.disconnectGraceSeconds * 1000;
+        const timer = setTimeout(() => void this.forfeitIfGone(matchId, userId, graceMs), graceMs);
+        timer.unref();
+      })
+      .catch((err) => logger.warn({ err, matchId }, 'Could not check a disconnected player'));
   }
 
   handlePlayerReconnect(matchId: string, userId: string) {
-    const entry = this.activeMatches.get(matchId);
-    if (!entry) return;
-    if (entry.engine.player1.userId === userId) entry.engine.player1.connected = true;
-    if (entry.engine.player2.userId === userId) entry.engine.player2.connected = true;
-
-    const timer = entry.disconnectTimers.get(userId);
-    if (timer) {
-      clearTimeout(timer);
-      entry.disconnectTimers.delete(userId);
-    }
-
-    this.io?.to(`match:${matchId}`).emit('match:opponent-reconnected', { userId });
-    this.broadcastMatchState(matchId);
-  }
-
-  private scheduleMatchDurationTimer(matchId: string) {
-    const entry = this.activeMatches.get(matchId);
-    if (!entry || entry.engine.state === 'MATCH_COMPLETED') return;
-    if (entry.engine.rules.maxDurationSeconds <= 0) return;
-
-    if (entry.matchDurationTimer) clearTimeout(entry.matchDurationTimer);
-
-    entry.matchDurationTimer = setTimeout(async () => {
-      const current = this.activeMatches.get(matchId);
-      if (!current || current.engine.state === 'MATCH_COMPLETED') return;
-      if (current.turnTimer) clearTimeout(current.turnTimer);
-      current.engine = expireMatchByDuration(current.engine);
-      await this.persistMatchSnapshot(current.engine);
-      await this.finalizeCompletedMatch(current.engine);
-      this.broadcastMatchState(matchId);
-    }, entry.engine.rules.maxDurationSeconds * 1000);
-  }
-
-  private scheduleTurnTimer(matchId: string) {
-    const entry = this.activeMatches.get(matchId);
-    if (!entry || entry.engine.state === 'MATCH_COMPLETED') return;
-    if (entry.engine.rules.turnTimerSeconds <= 0) return;
-
-    if (entry.turnTimer) clearTimeout(entry.turnTimer);
-    if (entry.matchDurationTimer) clearTimeout(entry.matchDurationTimer);
-
-    entry.turnTimer = setTimeout(async () => {
-      const current = this.activeMatches.get(matchId);
-      if (!current || current.engine.state !== 'WAITING_FOR_SELECTION') return;
-      if (current.resolvingLock) return;
-
-      current.resolvingLock = true;
-      try {
-        const { match: updated, roundResult } = handleTurnTimeout(current.engine);
-        current.engine = updated;
-        await this.persistRoundAndMatch(updated, roundResult);
-        if (updated.state === 'MATCH_COMPLETED') {
-          await this.finalizeCompletedMatch(updated);
-        } else {
-          this.scheduleTurnTimer(matchId);
-          if (updated.activePlayerId.startsWith('AI_')) {
-            setTimeout(() => void this.executeAITurn(matchId), 1100);
-          }
-        }
-        this.broadcastRoundEvents(matchId, roundResult);
-      } catch (err) {
-        logger.error({ err, matchId }, 'Error handling turn timeout');
-      } finally {
-        current.resolvingLock = false;
-      }
-    }, entry.engine.rules.turnTimerSeconds * 1000);
-  }
-
-  private async executeAITurn(matchId: string) {
-    const entry = this.activeMatches.get(matchId);
-    if (!entry || entry.engine.state !== 'WAITING_FOR_SELECTION') return;
-    if (!entry.engine.activePlayerId.startsWith('AI_')) return;
-
-    const aiCard = entry.engine.player2.deck[0];
-    if (!aiCard) return;
-
-    const stat = chooseAIAttribute({
-      difficulty: entry.aiDifficulty ?? 'MEDIUM',
-      aiCard,
-      eligiblePool: entry.eligiblePool,
-      revealedCardIds: entry.engine.revealedCardIds,
-      aiRemainingDeck: entry.engine.player2.deck,
-      blockedStat: getBlockedStat(entry.engine),
-    });
-
-    await this.submitAttributeSelection({
-      matchId,
-      actorId: entry.engine.activePlayerId,
-      stat,
-      roundId: entry.engine.currentRoundId,
-    });
-  }
-
-  private async persistMatchSnapshot(engine: EngineMatchState) {
-    await MatchModel.updateOne(
-      { matchId: engine.matchId },
-      {
-        $set: {
-          mode: engine.mode,
-          state: engine.state,
-          rules: engine.rules,
-          participants: [
-            {
-              userId: engine.player1.userId,
-              username: engine.player1.username,
-              isAI: engine.player1.isAI,
-              isGuest: engine.player1.isGuest,
-              initialRating: engine.player1.rating,
-              finalCardCount: engine.player1.deck.length,
-              roundsWon: engine.player1.roundsWon,
-            },
-            {
-              userId: engine.player2.userId,
-              username: engine.player2.username,
-              isAI: engine.player2.isAI,
-              isGuest: engine.player2.isGuest,
-              initialRating: engine.player2.rating,
-              finalCardCount: engine.player2.deck.length,
-              roundsWon: engine.player2.roundsWon,
-            },
-          ],
-          winnerId: engine.winnerId,
-          endReason: engine.endReason,
-          totalRounds: engine.roundHistory.length,
-          startedAt: new Date(engine.startedAt),
-          endedAt: engine.endedAt ? new Date(engine.endedAt) : null,
-          snapshotJson: JSON.stringify(engine),
-        },
-      },
-      { upsert: true }
+    void this.markSeen(matchId, userId, true).catch((err) =>
+      logger.warn({ err, matchId }, 'Could not record a reconnected player')
     );
+    this.io?.to(`match:${matchId}`).emit('match:opponent-reconnected', { userId });
   }
 
-  private async persistRoundAndMatch(
-    engine: EngineMatchState,
-    roundResult: RoundResolutionDTO
-  ) {
+  private async forfeitIfGone(matchId: string, userId: string, graceMs: number) {
+    try {
+      const doc = await MatchModel.findOne({ matchId }).select('lastSeen').lean();
+      if (Date.now() - Number(doc?.lastSeen?.[userId] ?? 0) < graceMs) return;
+      await this.update(matchId, (match, now) =>
+        match.state === 'MATCH_COMPLETED' ? null : forfeitByDisconnect(match, userId, now)
+      );
+    } catch (err) {
+      logger.error({ err, matchId }, 'Could not process a disconnect');
+    }
+  }
+
+  private assertParticipant(match: EngineMatchState, userId: string) {
+    if (match.player1.userId !== userId && match.player2.userId !== userId) {
+      throw new AppError(403, 'FORBIDDEN', 'Not a participant in this match');
+    }
+  }
+
+  private async load(matchId: string): Promise<LoadedMatch> {
+    const doc = await MatchModel.findOne({ matchId })
+      .select('snapshotJson lastSeen rewardsProcessed')
+      .lean();
+    if (!doc?.snapshotJson) {
+      throw new AppError(404, 'MATCH_NOT_FOUND', 'Match not found');
+    }
+    const engine = JSON.parse(doc.snapshotJson) as EngineMatchState;
+    for (const player of [engine.player1, engine.player2]) {
+      const seen = Number(doc.lastSeen?.[player.userId] ?? 0);
+      player.connected = player.isAI || seen === 0 || Date.now() - seen < PRESENCE_TIMEOUT_MS;
+    }
+    return { engine, rewardsProcessed: doc.rewardsProcessed };
+  }
+
+  /**
+   * Load the match, play everything that is due, apply `change`, and save.
+   * If another request saved first, start again from the newer match.
+   * `change` returns null when it has nothing to do.
+   */
+  private async update(
+    matchId: string,
+    change: (match: EngineMatchState, now: number) => EngineMatchState | null
+  ): Promise<EngineMatchState> {
+    for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+      const { engine: before, rewardsProcessed } = await this.load(matchId);
+      const now = Date.now();
+      const advanced = await this.advance(before, now);
+
+      let after = advanced;
+      let rejection: unknown = null;
+      try {
+        after = change(advanced, now) ?? advanced;
+      } catch (err) {
+        // Moves that were already due still count, even if this request is refused.
+        rejection = err;
+      }
+
+      if (after !== before) {
+        if (!(await this.saveIfUnchanged(before, after))) continue;
+        await this.saveRounds(after, after.roundHistory.slice(before.roundHistory.length));
+        this.broadcast(after, after.roundHistory.slice(before.roundHistory.length));
+      }
+      if (after.state === 'MATCH_COMPLETED') {
+        this.clearWake(matchId);
+        if (!rewardsProcessed) await this.finalizeCompletedMatch(after);
+      } else {
+        this.scheduleWake(after);
+      }
+      if (rejection) {
+        if (rejection instanceof AppError) throw rejection;
+        throw new AppError(400, 'GAME_ACTION_REJECTED', (rejection as Error).message);
+      }
+      return after;
+    }
+    throw new AppError(409, 'MATCH_BUSY', 'The match is busy. Try again.');
+  }
+
+  /** Play every bot move, expired turn and final whistle that should have happened by `now`. */
+  private async advance(match: EngineMatchState, now: number): Promise<EngineMatchState> {
+    let current = match;
+    for (;;) {
+      const due = nextAutomaticActionAt(current);
+      if (due === null || due > now) return current;
+      if (current.matchDeadlineAt > 0 && current.matchDeadlineAt <= due) {
+        return expireMatchByDuration(current, due);
+      }
+      if (isBotTurn(current)) {
+        const bot =
+          current.activePlayerId === current.player1.userId ? current.player1 : current.player2;
+        const difficulty = current.aiDifficulty ?? 'MEDIUM';
+        const stat = chooseAIAttribute({
+          difficulty,
+          aiCard: bot.deck[0],
+          eligiblePool:
+            difficulty === 'EASY' ? [] : await getEligibleCardPool({ format: current.rules.format }),
+          revealedCardIds: current.revealedCardIds,
+          aiRemainingDeck: bot.deck,
+          blockedStat: getBlockedStat(current),
+        });
+        current = selectAttribute(current, { actorId: bot.userId, stat, now: due }).match;
+      } else {
+        current = handleTurnTimeout(current, due).match;
+      }
+    }
+  }
+
+  private scheduleWake(match: EngineMatchState) {
+    this.clearWake(match.matchId);
+    const due = nextAutomaticActionAt(match);
+    if (due === null) return;
+    const timer = setTimeout(
+      () => {
+        this.wakeTimers.delete(match.matchId);
+        void this.update(match.matchId, () => null).catch((err) =>
+          logger.error({ err, matchId: match.matchId }, 'Could not advance the match')
+        );
+      },
+      Math.max(0, due - Date.now()) + 20
+    );
+    timer.unref();
+    this.wakeTimers.set(match.matchId, timer);
+  }
+
+  private clearWake(matchId: string) {
+    const timer = this.wakeTimers.get(matchId);
+    if (timer) clearTimeout(timer);
+    this.wakeTimers.delete(matchId);
+  }
+
+  private async markSeen(matchId: string, userId: string, force = false) {
+    const field = `lastSeen.${userId}`;
+    const now = Date.now();
+    const filter: Record<string, unknown> = { matchId };
+    if (!force) filter.$or = [{ [field]: { $exists: false } }, { [field]: { $lt: now - PRESENCE_WRITE_MS } }];
+    await MatchModel.updateOne(filter, { $set: { [field]: now } });
+  }
+
+  private toClientState(match: EngineMatchState, viewerUserId: string) {
+    const topCard =
+      match.player1.userId === viewerUserId ? match.player1.deck[0] : match.player2.deck[0];
+    const hint =
+      match.mode === 'TUTORIAL' &&
+      topCard &&
+      match.activePlayerId === viewerUserId &&
+      match.state === 'WAITING_FOR_SELECTION'
+        ? generateTutorialHint(topCard, match.roundNumber)
+        : undefined;
+    return sanitizeMatchStateForPlayer(match, viewerUserId, hint);
+  }
+
+  private async createSavedMatch(engine: EngineMatchState) {
+    await MatchModel.create({ matchId: engine.matchId, ...this.snapshotFields(engine) });
+    this.scheduleWake(engine);
+  }
+
+  private async saveIfUnchanged(before: EngineMatchState, after: EngineMatchState): Promise<boolean> {
+    // Matches saved by an older version have no stateVersion field yet.
+    const result = await MatchModel.updateOne(
+      { matchId: before.matchId, stateVersion: { $in: [before.stateVersion, null] } },
+      { $set: this.snapshotFields(after) }
+    );
+    return result.matchedCount === 1;
+  }
+
+  private snapshotFields(engine: EngineMatchState) {
+    return {
+      mode: engine.mode,
+      state: engine.state,
+      rules: engine.rules,
+      participants: [
+        {
+          userId: engine.player1.userId,
+          username: engine.player1.username,
+          isAI: engine.player1.isAI,
+          isGuest: engine.player1.isGuest,
+          initialRating: engine.player1.rating,
+          finalCardCount: engine.player1.deck.length,
+          roundsWon: engine.player1.roundsWon,
+        },
+        {
+          userId: engine.player2.userId,
+          username: engine.player2.username,
+          isAI: engine.player2.isAI,
+          isGuest: engine.player2.isGuest,
+          initialRating: engine.player2.rating,
+          finalCardCount: engine.player2.deck.length,
+          roundsWon: engine.player2.roundsWon,
+        },
+      ],
+      winnerId: engine.winnerId,
+      endReason: engine.endReason,
+      totalRounds: engine.roundHistory.length,
+      startedAt: new Date(engine.startedAt),
+      endedAt: engine.endedAt ? new Date(engine.endedAt) : null,
+      snapshotJson: JSON.stringify(engine),
+      stateVersion: engine.stateVersion,
+    };
+  }
+
+  private async saveRounds(engine: EngineMatchState, rounds: RoundResolutionDTO[]) {
+    for (const round of rounds) await this.saveRound(engine, round);
+  }
+
+  private async saveRound(engine: EngineMatchState, roundResult: RoundResolutionDTO) {
     await MatchRoundModel.updateOne(
       { roundId: roundResult.roundId },
       {
@@ -732,14 +663,16 @@ class MatchService {
       },
       { upsert: true }
     );
-    await this.persistMatchSnapshot(engine);
   }
 
   private async finalizeCompletedMatch(engine: EngineMatchState) {
-    const doc = await MatchModel.findOne({ matchId: engine.matchId });
-    if (!doc || doc.rewardsProcessed) return;
-
-    doc.rewardsProcessed = true;
+    // Claim the rewards in one step, so two requests finishing together cannot both pay out.
+    const doc = await MatchModel.findOneAndUpdate(
+      { matchId: engine.matchId, rewardsProcessed: { $ne: true } },
+      { $set: { rewardsProcessed: true } },
+      { new: true }
+    );
+    if (!doc) return;
 
     // 1. Update Ratings using Card-Rarity-Weighted Algorithm ONLY for RANKED non-guest matches
     if (
@@ -908,23 +841,20 @@ class MatchService {
     }
   }
 
-  private broadcastRoundEvents(matchId: string, roundResult: RoundResolutionDTO) {
-    if (!this.io) return;
-    this.io.to(`match:${matchId}`).emit('match:round-result', roundResult);
-    this.broadcastMatchState(matchId);
+  private broadcast(match: EngineMatchState, rounds: RoundResolutionDTO[]) {
+    for (const round of rounds) {
+      this.io?.to(`match:${match.matchId}`).emit('match:round-result', round);
+    }
+    this.broadcastMatchState(match);
   }
 
-  private broadcastMatchState(matchId: string) {
-    const entry = this.activeMatches.get(matchId);
-    if (!entry || !this.io) return;
-
-    for (const p of [entry.engine.player1, entry.engine.player2]) {
+  private broadcastMatchState(match: EngineMatchState) {
+    if (!this.io) return;
+    for (const p of [match.player1, match.player2]) {
       if (p.isAI) continue;
-      const sanitized = sanitizeMatchStateForPlayer(entry.engine, p.userId);
-      this.io.to(`user:${p.userId}`).emit('match:state', sanitized);
+      this.io.to(`user:${p.userId}`).emit('match:state', this.toClientState(match, p.userId));
     }
   }
 }
 
 export const matchService = new MatchService();
-

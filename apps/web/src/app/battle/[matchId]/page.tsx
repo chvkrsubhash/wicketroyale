@@ -3,22 +3,25 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import {
   ARENA_SELECTABLE_STATS,
   getStatClashCommentary,
   STAT_DEFINITIONS,
 } from '@wicket-royale/game-config';
-import type {
-  RoundResolutionDTO,
-  SanitizedMatchState,
-  StatKey,
-} from '@wicket-royale/shared-types';
 import { CoinTossModal } from '@/components/battle/CoinTossModal';
 import { WicketRoyaleLoader } from '@/components/brand/WicketRoyaleLoader';
-import { apiFetch } from '@/lib/api';
-import { getSocket } from '@/lib/socket';
+import { useMatch } from '@/lib/useMatch';
 import { useAppStore } from '@/store/useAppStore';
+
+function showDefaultPhoto(event: SyntheticEvent<HTMLImageElement>) {
+  event.currentTarget.onerror = null;
+  event.currentTarget.src = '/images/default-player.svg';
+}
+
+function clock(seconds: number): string {
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
 
 export default function BattleArenaPage() {
   const params = useParams<{ matchId: string }>();
@@ -26,180 +29,32 @@ export default function BattleArenaPage() {
   const matchId = params.matchId;
   const pushToast = useAppStore((s) => s.pushToast);
 
-  const [match, setMatch] = useState<SanitizedMatchState | null>(null);
-  const [selectedStat, setSelectedStat] = useState<StatKey | null>(null);
-  const [revealRound, setRevealRound] = useState<RoundResolutionDTO | null>(null);
+  const {
+    match,
+    reveal: revealRound,
+    error: loadError,
+    load,
+    act,
+    selectedStat,
+    select,
+    secondsUntilStart,
+    turnSeconds,
+    matchSeconds,
+  } = useMatch(matchId);
   const [showLog, setShowLog] = useState(false);
   const [showSurrender, setShowSurrender] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState<number>(0);
-  const [matchSecondsLeft, setMatchSecondsLeft] = useState<number>(0);
-  const [tossResultState, setTossResultState] = useState<{
-    side: 'HEADS' | 'TAILS';
-    youWon: boolean;
-    winnerName: string;
-  } | null>(null);
-  const [tossDismissed, setTossDismissed] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadMatchState = useCallback(() => {
-    setLoadError(null);
-    return apiFetch<SanitizedMatchState>(`/matches/${matchId}/state`)
-      .then((data) => {
-        setMatch(data);
-        if (data.yourCurrentCard) {
-          const firstValid = ARENA_SELECTABLE_STATS.find(
-            (s) =>
-              s !== data.blockedStat &&
-              data.yourCurrentCard?.stats[s] !== null &&
-              data.yourCurrentCard?.stats[s] !== undefined
-          );
-          setSelectedStat(firstValid ?? null);
-        }
-      })
-      .catch((err) => {
-        setLoadError((err as Error).message);
-      });
-  }, [matchId]);
-
-  // Initial load + Socket.IO live subscription + 2s REST sync for serverless
-  useEffect(() => {
-    loadMatchState();
-    const syncId = window.setInterval(loadMatchState, 2000);
-
-    const socket = getSocket();
-    const joinMatch = () => socket.emit('match:join', matchId);
-    socket.on('connect', joinMatch);
-    if (socket.connected) joinMatch();
-
-    const onState = (next: SanitizedMatchState) => {
-      setMatch(next);
-      if (next.yourCurrentCard) {
-        const firstValid = ARENA_SELECTABLE_STATS.find(
-          (s) =>
-            s !== next.blockedStat &&
-            next.yourCurrentCard?.stats[s] !== null &&
-            next.yourCurrentCard?.stats[s] !== undefined
-        );
-        setSelectedStat(firstValid ?? null);
-      }
-    };
-
-    const onRoundResult = (round: RoundResolutionDTO) => {
-      setRevealRound(round);
-      setTimeout(() => {
-        setRevealRound(null);
-      }, 2600);
-    };
-
-    const onOppDisconnect = (p: { graceSeconds: number }) => {
-      pushToast('info', `Opponent disconnected. Waiting ${p.graceSeconds}s for reconnection...`);
-    };
-
-    const onOppReconnect = () => {
-      pushToast('success', 'Opponent reconnected!');
-    };
-
-    socket.on('match:state', onState);
-    socket.on('match:round-result', onRoundResult);
-    socket.on('match:opponent-disconnected', onOppDisconnect);
-    socket.on('match:opponent-reconnected', onOppReconnect);
-
-    return () => {
-      window.clearInterval(syncId);
-      socket.off('connect', joinMatch);
-      socket.off('match:state', onState);
-      socket.off('match:round-result', onRoundResult);
-      socket.off('match:opponent-disconnected', onOppDisconnect);
-      socket.off('match:opponent-reconnected', onOppReconnect);
-    };
-  }, [matchId, pushToast, loadMatchState]);
-
-  // Client visual countdown synced to server turnDeadlineAt & matchDeadlineAt
-  useEffect(() => {
-    if (!match || match.state === 'MATCH_COMPLETED') {
-      setSecondsLeft(0);
-      setMatchSecondsLeft(0);
-      return;
-    }
-    const tick = () => {
-      setSecondsLeft(
-        match.turnDeadlineAt
-          ? Math.max(0, Math.ceil((match.turnDeadlineAt - Date.now()) / 1000))
-          : 0
-      );
-      setMatchSecondsLeft(
-        match.matchDeadlineAt
-          ? Math.max(0, Math.ceil((match.matchDeadlineAt - Date.now()) / 1000))
-          : 0
-      );
-    };
-    tick();
-    const id = setInterval(tick, 500);
-    return () => clearInterval(id);
-  }, [match]);
-
-  async function handleTossCall(call: 'HEADS' | 'TAILS') {
-    if (!match) return;
-    try {
-      const updated = await apiFetch<SanitizedMatchState>(`/matches/${matchId}/toss`, {
-        method: 'POST',
-        body: JSON.stringify({ call }),
-      });
-      setMatch(updated);
-      setTossResultState({
-        side: updated.tossSide,
-        youWon: updated.tossWinnerId === updated.you.userId,
-        winnerName: updated.tossWinnerName,
-      });
-    } catch (err) {
-      pushToast('error', (err as Error).message);
-    }
-  }
-
-  async function handleConfirmSelection() {
-    if (!match || !selectedStat || submitting) return;
-    if (match.activePlayerId !== match.you.userId) return;
-
+  async function run(action: () => Promise<void>) {
+    if (submitting) return;
     setSubmitting(true);
     try {
-      const updated = await apiFetch<SanitizedMatchState>(`/matches/${matchId}/select`, {
-        method: 'POST',
-        body: JSON.stringify({
-          stat: selectedStat,
-          roundId: match.currentRoundId,
-        }),
-      });
-      if (updated.lastRoundResult) {
-        setRevealRound(updated.lastRoundResult);
-        setTimeout(() => setRevealRound(null), 2600);
-      }
-      setMatch(updated);
-      if (updated.yourCurrentCard) {
-        const firstValid = ARENA_SELECTABLE_STATS.find(
-          (s) =>
-            s !== updated.blockedStat &&
-            updated.yourCurrentCard?.stats[s] !== null &&
-            updated.yourCurrentCard?.stats[s] !== undefined
-        );
-        setSelectedStat(firstValid ?? null);
-      }
+      await action();
     } catch (err) {
       pushToast('error', (err as Error).message);
+      await load();
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleSurrender() {
-    try {
-      const updated = await apiFetch<SanitizedMatchState>(`/matches/${matchId}/surrender`, {
-        method: 'POST',
-      });
-      setMatch(updated);
-      setShowSurrender(false);
-    } catch (err) {
-      pushToast('error', (err as Error).message);
     }
   }
 
@@ -209,20 +64,32 @@ export default function BattleArenaPage() {
         message="Initializing Match & Recovering State..."
         subMessage="Dealing verified player cards and synchronizing pitch state"
         error={loadError}
-        onRetry={loadMatchState}
+        onRetry={load}
       />
     );
   }
 
-  // Block entering the match until the pre-match coin toss is completed and confirmed
-  if ((!match.tossCompleted || (tossResultState && !tossDismissed)) && match.state !== 'MATCH_COMPLETED') {
+  // Round 1 has not started: nothing can be played behind this pop-up.
+  const beforeFirstRound =
+    !match.tossCompleted || (match.lastRoundResult === null && secondsUntilStart > 0);
+  if (beforeFirstRound && match.state !== 'MATCH_COMPLETED') {
     return (
       <div className="min-h-screen bg-light-surface">
         <CoinTossModal
           opponentName={match.opponent.username}
-          onCallToss={handleTossCall}
-          tossResult={tossResultState}
-          onContinue={() => setTossDismissed(true)}
+          onCallToss={(call) => run(() => act('toss', { call }))}
+          tossResult={
+            match.tossCompleted
+              ? {
+                  side: match.tossSide,
+                  youWon: match.tossWinnerId === match.you.userId,
+                  winnerName: match.tossWinnerName,
+                }
+              : null
+          }
+          secondsUntilStart={secondsUntilStart}
+          canStartNow={match.opponent.isAI}
+          onContinue={() => run(() => act('begin'))}
         />
       </div>
     );
@@ -232,27 +99,29 @@ export default function BattleArenaPage() {
     match.state === 'WAITING_FOR_SELECTION' &&
     match.activePlayerId === match.you.userId &&
     !revealRound;
-  const isCompleted = match.state === 'MATCH_COMPLETED';
+  // The last round is shown before the final result.
+  const isCompleted = match.state === 'MATCH_COMPLETED' && !revealRound;
   const totalCards = Math.max(1, match.you.cardsRemaining + match.opponent.cardsRemaining + match.prizePileCount);
   const yourPct = Math.round((match.you.cardsRemaining / totalCards) * 100);
   const oppPct = Math.max(0, 100 - yourPct);
 
-  const activeCard = match.yourCurrentCard;
-  const statDef = selectedStat ? STAT_DEFINITIONS[selectedStat] : null;
-  const yourStatVal =
-    activeCard && selectedStat ? activeCard.stats[selectedStat] : null;
-
+  // While a finished round is on screen, everything shown comes from that round.
+  const shownStat = revealRound?.selectedStat ?? (isYourTurn ? selectedStat : null);
+  const activeCard = revealRound
+    ? match.isPlayer1
+      ? revealRound.player1Card
+      : revealRound.player2Card
+    : match.yourCurrentCard;
   const revealedOppCard = revealRound
     ? match.isPlayer1
       ? revealRound.player2Card
       : revealRound.player1Card
     : null;
-
-  const oppDisplayVal = revealRound
-    ? match.isPlayer1
-      ? revealRound.player2Value
-      : revealRound.player1Value
-    : '???';
+  const statDef = shownStat ? STAT_DEFINITIONS[shownStat] : null;
+  const yourStatVal = activeCard && shownStat ? activeCard.stats[shownStat] ?? 'N/A' : '—';
+  const oppDisplayVal = revealedOppCard && shownStat ? revealedOppCard.stats[shownStat] ?? 'N/A' : '???';
+  const shownRound = revealRound?.roundNumber ?? match.roundNumber;
+  const shownStats = ARENA_SELECTABLE_STATS.filter((key) => typeof activeCard?.stats[key] === 'number');
 
   const didYouWinMatch = match.winnerId === match.you.userId;
   const isDrawMatch = isCompleted && match.winnerId === null;
@@ -361,6 +230,7 @@ export default function BattleArenaPage() {
                 <img
                   src={activeCard.artworkUrl || '/images/default-player.svg'}
                   alt={activeCard.playerName}
+                  onError={showDefaultPhoto}
                   className="w-11 h-14 lg:w-20 lg:h-24 rounded object-cover object-top border border-royal-gold/50 shrink-0"
                 />
                 <div className="flex-1 min-w-0">
@@ -373,32 +243,35 @@ export default function BattleArenaPage() {
                   <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {activeCard.country} • {activeCard.role.replace('_', ' ')}
                   </p>
-                  <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Era ({activeCard.era})
-                  </p>
+                  {activeCard.era && (
+                    <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {activeCard.era}
+                    </p>
+                  )}
                 </div>
               </div>
 
               {/* Selectable Stat Rows */}
               <div className="space-y-1.5 mt-gutter-xs" role="radiogroup" aria-label="Select trump statistic">
-                {ARENA_SELECTABLE_STATS.map((key) => {
+                {shownStats.map((key) => {
                   const def = STAT_DEFINITIONS[key];
                   const val = activeCard.stats[key];
-                  const isNull = val === null || val === undefined;
-                  const isHatTrickBlocked = match.blockedStat === key;
-                  const isDisabled = isNull || isHatTrickBlocked || !isYourTurn;
-                  const isSelected = selectedStat === key;
+                  const isHatTrickBlocked = !revealRound && match.blockedStat === key;
+                  const isDisabled = isHatTrickBlocked || !isYourTurn;
+                  const isSelected = shownStat === key;
                   return (
                     <button
                       key={key}
                       type="button"
                       disabled={isDisabled}
-                      onClick={() => setSelectedStat(key)}
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => select(key)}
                       className={`w-full flex items-center justify-between px-2 py-0.5 lg:px-gutter-md lg:py-1.5 rounded border text-left transition-colors duration-state-change text-[11px] lg:text-body-sm ${
                         isSelected
                           ? 'bg-royal-gold/20 border-royal-gold'
                           : 'bg-light-surface-container dark:bg-dark-surface-container border-transparent hover:border-royal-gold/60'
-                      } ${isNull || isHatTrickBlocked ? 'opacity-45 cursor-not-allowed' : ''}`}
+                      } ${isHatTrickBlocked ? 'opacity-45 cursor-not-allowed' : ''}`}
                     >
                       <span className="text-body-sm font-medium">
                         {def.label}{' '}
@@ -416,7 +289,7 @@ export default function BattleArenaPage() {
                           isSelected ? 'font-bold text-royal-gold' : 'font-semibold'
                         }`}
                       >
-                        {isNull ? 'N/A' : val}
+                        {val}
                       </span>
                     </button>
                   );
@@ -436,20 +309,19 @@ export default function BattleArenaPage() {
             <div className="text-left">
               <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">Round</span>
               <p className="font-mono text-mono-lg tabular-nums">
-                {match.roundNumber} / {match.rules.deckSize}
+                {shownRound} / {match.rules.deckSize}
               </p>
             </div>
             <div className="px-gutter-md py-gutter-xs rounded bg-light-surface dark:bg-dark-surface border border-royal-gold">
               <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">TURN</span>
               <span className="font-mono text-mono-lg text-royal-gold tabular-nums font-bold">
-                00:{String(secondsLeft).padStart(2, '0')}
+                {isCompleted ? '—' : turnSeconds === null ? 'No limit' : clock(turnSeconds)}
               </span>
             </div>
             <div className="px-gutter-md py-gutter-xs rounded bg-light-surface dark:bg-dark-surface border border-dark-outline-variant">
               <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">MATCH</span>
               <span className="font-mono text-mono-lg tabular-nums font-bold">
-                {String(Math.floor(matchSecondsLeft / 60)).padStart(2, '0')}:
-                {String(matchSecondsLeft % 60).padStart(2, '0')}
+                {matchSeconds === null ? 'No limit' : clock(matchSeconds)}
               </span>
             </div>
             <div className="text-right">
@@ -467,12 +339,18 @@ export default function BattleArenaPage() {
 
             <div className="w-full">
               <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">
-                Selected Trump Statistic
+                {revealRound
+                  ? `${revealRound.activePlayerId === match.you.userId ? 'You' : match.opponent.username} played`
+                  : 'Your statistic'}
               </p>
               <h3 className="font-headline text-headline-md mt-1 text-royal-gold">
                 {statDef
                   ? `${statDef.label} ${statDef.direction === 'LOW' ? '▼' : '▲'}`
-                  : 'Select a Statistic'}
+                  : isYourTurn
+                  ? 'Choose a statistic'
+                  : isCompleted
+                  ? 'Match over'
+                  : `${match.opponent.username} is choosing`}
               </h3>
             </div>
 
@@ -480,14 +358,14 @@ export default function BattleArenaPage() {
               <div>
                 <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">YOU</span>
                 <span className="font-mono text-mono-lg font-bold text-royal-gold tabular-nums">
-                  {yourStatVal ?? '—'}
+                  {yourStatVal}
                 </span>
               </div>
               <span className="font-headline text-headline-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">vs</span>
               <div>
                 <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">OPPONENT</span>
                 <span className="font-mono text-mono-lg font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                  {oppDisplayVal ?? 'N/A'}
+                  {oppDisplayVal}
                 </span>
               </div>
             </div>
@@ -561,13 +439,19 @@ export default function BattleArenaPage() {
               <button
                 type="button"
                 disabled={!isYourTurn || !selectedStat || submitting}
-                onClick={handleConfirmSelection}
+                onClick={() =>
+                  run(() => act('select', { stat: selectedStat, roundId: match.currentRoundId }))
+                }
                 className="w-full py-gutter-md rounded bg-light-primary dark:bg-royal-gold text-light-on-primary dark:text-midnight-navy font-label font-semibold text-label-lg hover:opacity-90 disabled:opacity-40"
               >
                 {submitting
                   ? 'Resolving...'
                   : isYourTurn
-                  ? 'Confirm Selection'
+                  ? selectedStat
+                    ? 'Confirm Selection'
+                    : 'Choose a statistic first'
+                  : revealRound
+                  ? 'Next round starting…'
                   : `Waiting for ${match.opponent.username}...`}
               </button>
             )}
@@ -598,7 +482,7 @@ export default function BattleArenaPage() {
                   <span className="font-headline text-headline-sm">{match.opponent.username}</span>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-stadium-green/40 text-success text-label-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-success" />
-                    {match.opponent.connected ? 'Online' : 'Reconnecting'}
+                    {match.opponent.isAI ? 'Bot' : match.opponent.connected ? 'Online' : 'Reconnecting'}
                   </span>
                 </div>
                 <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
@@ -658,6 +542,7 @@ export default function BattleArenaPage() {
                   <img
                     src={revealedOppCard.artworkUrl || '/images/default-player.svg'}
                     alt={revealedOppCard.playerName}
+                  onError={showDefaultPhoto}
                     className="w-11 h-14 lg:w-20 lg:h-24 rounded object-cover object-top border border-rarity-epic/50 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
@@ -673,7 +558,9 @@ export default function BattleArenaPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5 mt-gutter-xs">
-                  {ARENA_SELECTABLE_STATS.slice(0, 5).map((k) => {
+                  {ARENA_SELECTABLE_STATS.filter(
+                    (k) => k === shownStat || typeof revealedOppCard.stats[k] === 'number'
+                  ).map((k) => {
                     const def = STAT_DEFINITIONS[k];
                     const isActiveStat = revealRound?.selectedStat === k;
                     return (
@@ -743,7 +630,12 @@ export default function BattleArenaPage() {
               </button>
               <button
                 type="button"
-                onClick={handleSurrender}
+                onClick={() =>
+                  run(async () => {
+                    await act('surrender');
+                    setShowSurrender(false);
+                  })
+                }
                 className="px-gutter-md py-gutter-sm rounded bg-error-crimson text-primary-text text-label-lg font-semibold"
               >
                 Confirm Surrender

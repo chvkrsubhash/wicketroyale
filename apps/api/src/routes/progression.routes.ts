@@ -726,7 +726,7 @@ progressionRouter.get(
       publishedCards,
       totalMatches,
       completedMatches,
-      activeMatches: matchService.getActiveMatchCount(),
+      activeMatches: await matchService.getActiveMatchCount(),
       openReports,
       activeRooms,
       recentAuditLogs,

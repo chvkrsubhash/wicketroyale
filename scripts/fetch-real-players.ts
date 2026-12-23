@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { applyCorrections } from './player-corrections.js';
 
 export interface ParsedFormatStats {
   matches: number | null;
@@ -44,7 +45,8 @@ export interface VerifiedRealPlayerRecord {
   battingStyle: string;
   bowlingStyle: string | null;
   dateOfBirth: string | null;
-  careerStartYear: number;
+  /** Null when it could not be confirmed. */
+  careerStartYear: number | null;
   careerEndYear: number | null;
   active: boolean;
   imageUrl: string;
@@ -85,7 +87,7 @@ const COUNTRY_MAP: { match: RegExp; country: string; code: string }[] = [
 ];
 
 // All named players from Section 4 + associate nation internationals
-const CORE_PLAYERS: { title: string; category?: 'MENS' | 'WOMENS'; countryHint?: string }[] = [
+const CORE_PLAYERS: { title: string; category: 'MENS' | 'WOMENS' }[] = [
   // India
   'Sachin Tendulkar', 'Virat Kohli', 'Rohit Sharma', 'MS Dhoni', 'Rahul Dravid',
   'Sourav Ganguly', 'Virender Sehwag', 'Yuvraj Singh', 'Kapil Dev', 'Sunil Gavaskar',
@@ -158,6 +160,9 @@ const HEADERS = {
 function stripWikiMarkup(raw: string): string {
   return raw
     .replace(/<!--[\s\S]*?-->/g, '')
+    // Footnotes, otherwise "133<sup>1</sup>" is read as 1331.
+    .replace(/<ref[^>]*\/>/g, '')
+    .replace(/<(ref|sup)\b[^>]*>[\s\S]*?<\/\1>/g, '')
     .replace(/\{\{[^}]*\}\}/g, '')
     .replace(/\[\[(?:[^|\]]*\|)?([^\]]+)\]\]/g, '$1')
     .replace(/<[^>]+>/g, '')
@@ -215,7 +220,8 @@ function parseInfoboxFields(wikitext: string): Record<string, string> {
 function detectFormat(colRaw?: string): 'TEST' | 'ODI' | 'T20I' | null {
   if (!colRaw) return null;
   const s = stripWikiMarkup(colRaw).toUpperCase();
-  if (s.includes('WT20I') || s.includes('T20I') || s === 'T20') return 'T20I';
+  // A plain "T20" column is domestic cricket, not internationals.
+  if (s.includes('T20I')) return 'T20I';
   if (s.includes('WODI') || s.includes('ODI')) return 'ODI';
   if (s.includes('WTEST') || s === 'TEST' || s.includes('TEST')) return 'TEST';
   return null;
@@ -233,17 +239,14 @@ function detectRole(
 }
 
 function detectCountry(fields: Record<string, string>, wikitext: string): { country: string; code: string } {
-  const candidates = [
-    stripWikiMarkup(fields.country || ''),
-    stripWikiMarkup(fields.country1 || ''),
-    stripWikiMarkup(fields.nationalteam1 || ''),
-    wikitext.slice(0, 800),
-  ].join(' ');
-
-  for (const c of COUNTRY_MAP) {
-    if (c.match.test(candidates)) {
-      return { country: c.country, code: c.code };
-    }
+  // The infobox team comes first. The article text also names opponents and birthplaces, so it is
+  // only a fallback, using whichever country is mentioned first.
+  for (const source of [fields.country, fields.country1, fields.nationalteam1, wikitext.slice(0, 800)]) {
+    const text = stripWikiMarkup(source || '');
+    const found = COUNTRY_MAP.map((c) => ({ ...c, at: text.search(c.match) }))
+      .filter((c) => c.at >= 0)
+      .sort((x, y) => x.at - y.at)[0];
+    if (found) return { country: found.country, code: found.code };
   }
   return { country: 'International', code: 'INT' };
 }
@@ -356,7 +359,7 @@ async function fetchBatchFromWikipedia(
           ? stripWikiMarkup(fields[`best_bowling${col}`])
           : null,
         bowlingAverage: parseFloatOrNull(fields[`bowl_avg${col}`]),
-        bowlingEconomy: null,
+        bowlingEconomy: null, // worked out in applyCorrections
         bowlingStrikeRate: null,
         fourWicketHauls: null,
         fiveWicketHauls: parseIntOrNull(fields[`fivefor${col}`]),
@@ -371,15 +374,9 @@ async function fetchBatchFromWikipedia(
 
     const spanRaw = stripWikiMarkup(fields.international_span || '');
     const years = spanRaw.match(/\d{4}/g) || [];
-    const startYear = years[0] ? Number.parseInt(years[0], 10) : 2010;
-    const isPresent =
-      spanRaw.toLowerCase().includes('present') ||
-      wikitext.toLowerCase().includes('present');
-    const endYear = isPresent
-      ? null
-      : years[1]
-      ? Number.parseInt(years[1], 10)
-      : null;
+    const startYear = years[0] ? Number.parseInt(years[0], 10) : null;
+    const endYear = years[1] ? Number.parseInt(years[1], 10) : null;
+    const active = spanRaw.toLowerCase().includes('present');
 
     const fullName = stripWikiMarkup(fields.name || p.title) || p.title;
     const nameParts = fullName.split(' ');
@@ -412,7 +409,7 @@ async function fetchBatchFromWikipedia(
       dateOfBirth: dob,
       careerStartYear: startYear,
       careerEndYear: endYear,
-      active: endYear === null,
+      active,
       imageUrl: p.thumbnail?.source || '/images/default-player.svg',
       imageSource: p.thumbnail?.source
         ? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(p.pageimage || '')}`
@@ -464,11 +461,11 @@ async function main() {
 
   const outPath = path.resolve(process.cwd(), 'database/imports/real-players-verified.json');
   await fs.mkdir(path.dirname(outPath), { recursive: true });
-  await fs.writeFile(outPath, JSON.stringify(verified, null, 2), 'utf-8');
+  await fs.writeFile(outPath, JSON.stringify(await applyCorrections(verified), null, 2), 'utf-8');
   console.log(`Saved ${verified.length} verified real cricket players to ${outPath}`);
 }
 
-main().catch((err) => {
+if (process.argv[1]?.endsWith('fetch-real-players.ts')) main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

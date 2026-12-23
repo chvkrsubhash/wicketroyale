@@ -602,3 +602,15 @@ export const REWARD_CONFIG = {
   XP_PER_DRAW: 75,
 };
 
+
+/** Pacing of a match, shared by server and clients. */
+export const MATCH_TIMING = {
+  /** Both cards and the result stay on screen this long before the next turn starts. */
+  ROUND_REVEAL_MS: 3000,
+  /** A bot "thinks" this long after its turn starts. */
+  BOT_THINK_MS: 1500,
+  /** Round 1 starts by itself this long after the toss. Against a bot, the player can start sooner. */
+  TOSS_RESULT_MS: 8000,
+  /** Allowance for a choice sent just before the timer ran out. */
+  LATE_CHOICE_GRACE_MS: 1500,
+} as const;

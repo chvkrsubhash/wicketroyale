@@ -207,6 +207,8 @@ export interface SanitizedMatchState {
   turnStartedAt: number;
   turnDeadlineAt: number;
   matchDeadlineAt: number;
+  /** Server clock when this state was produced, so clients can correct their own clock. */
+  serverNow: number;
   prizePileCount: number;
   you: MatchParticipantInfo;
   opponent: MatchParticipantInfo;

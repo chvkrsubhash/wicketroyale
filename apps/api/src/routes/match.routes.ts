@@ -283,6 +283,15 @@ matchRouter.post(
 );
 
 matchRouter.post(
+  '/:id/begin',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const state = await matchService.beginFirstRound(String(req.params.id), req.user!.userId);
+    ok(res, state, 'Round 1 started');
+  })
+);
+
+matchRouter.post(
   '/:id/select',
   requireAuth,
   asyncHandler(async (req, res) => {

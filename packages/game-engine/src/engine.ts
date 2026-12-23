@@ -2,9 +2,11 @@ import crypto from 'node:crypto';
 import {
   ARENA_SELECTABLE_STATS,
   getMatchDurationSecondsForDeckSize,
+  MATCH_TIMING,
   STAT_DEFINITIONS,
 } from '@wicket-royale/game-config';
 import type {
+  AIDifficulty,
   CricketCardDTO,
   GameMode,
   MatchEndReason,
@@ -60,6 +62,8 @@ export interface EngineMatchState {
   endReason: MatchEndReason | null;
   recentLogs: string[];
   totalCardsInvariant: number;
+  /** Set for bot matches. Kept in the saved match because any server instance may play the bot's turn. */
+  aiDifficulty?: AIDifficulty;
 }
 
 export interface CreateMatchInput {
@@ -224,6 +228,62 @@ export function createMatch(input: CreateMatchInput): EngineMatchState {
     ],
     totalCardsInvariant: requiredCards,
   };
+}
+
+/** Record the toss. Clocks start when round 1 does, not while the result is being shown. */
+export function applyToss(
+  match: EngineMatchState,
+  input: { side: 'HEADS' | 'TAILS'; winnerId: string; now: number }
+): EngineMatchState {
+  if (match.tossCompleted) return match;
+  const winner = input.winnerId === match.player1.userId ? match.player1 : match.player2;
+  return startClocksAt(
+    {
+      ...match,
+      stateVersion: match.stateVersion + 1,
+      tossSide: input.side,
+      tossWinnerId: winner.userId,
+      tossWinnerName: winner.username,
+      tossCompleted: true,
+      activePlayerId: winner.userId,
+      recentLogs: [
+        `Coin Toss (${input.side}): ${winner.username} won the toss and gets the first try!`,
+        ...match.recentLogs.filter((l) => !l.startsWith('Coin Toss')),
+      ].slice(0, 20),
+    },
+    input.now + MATCH_TIMING.TOSS_RESULT_MS
+  );
+}
+
+/** Set when round 1 starts. The match and turn clocks count from this moment. */
+export function startClocksAt(match: EngineMatchState, startAt: number): EngineMatchState {
+  const turnMs = match.rules.turnTimerSeconds * 1000;
+  return {
+    ...match,
+    startedAt: startAt,
+    turnStartedAt: startAt,
+    turnDeadlineAt: turnMs > 0 ? startAt + turnMs : 0,
+    matchDeadlineAt:
+      match.rules.maxDurationSeconds > 0 ? startAt + match.rules.maxDurationSeconds * 1000 : 0,
+  };
+}
+
+export function isBotTurn(match: EngineMatchState): boolean {
+  const active = match.activePlayerId === match.player1.userId ? match.player1 : match.player2;
+  return active.isAI;
+}
+
+/** When the match next has to move by itself, or null if it is waiting for a person with no time limit. */
+export function nextAutomaticActionAt(match: EngineMatchState): number | null {
+  if (!match.tossCompleted || match.state !== 'WAITING_FOR_SELECTION') return null;
+  const turnAt = isBotTurn(match)
+    ? match.turnStartedAt + MATCH_TIMING.BOT_THINK_MS
+    : match.turnDeadlineAt > 0
+    ? match.turnDeadlineAt + MATCH_TIMING.LATE_CHOICE_GRACE_MS
+    : Infinity;
+  const endAt = match.matchDeadlineAt > 0 ? match.matchDeadlineAt : Infinity;
+  const due = Math.min(turnAt, endAt);
+  return Number.isFinite(due) ? due : null;
 }
 
 export function assertEngineInvariants(match: EngineMatchState): void {
@@ -414,6 +474,7 @@ export function selectAttribute(
   const timerMs =
     match.rules.turnTimerSeconds > 0 ? match.rules.turnTimerSeconds * 1000 : 0;
 
+  const nextTurnAt = now + MATCH_TIMING.ROUND_REVEAL_MS;
   const updatedMatch: EngineMatchState = {
     ...match,
     state: nextState,
@@ -423,8 +484,9 @@ export function selectAttribute(
     activePlayerId: nextActivePlayerId,
     consecutiveStat: nextConsecutiveStat,
     consecutiveStatCount: nextConsecutiveCount,
-    turnStartedAt: now,
-    turnDeadlineAt: nextState === 'MATCH_COMPLETED' || timerMs === 0 ? 0 : now + timerMs,
+    // The next turn starts after the reveal, so seeing the result never costs thinking time.
+    turnStartedAt: nextTurnAt,
+    turnDeadlineAt: nextState === 'MATCH_COMPLETED' || timerMs === 0 ? 0 : nextTurnAt + timerMs,
     endedAt,
     player1: {
       ...match.player1,
@@ -590,6 +652,7 @@ export function sanitizeMatchStateForPlayer(
     turnStartedAt: match.turnStartedAt,
     turnDeadlineAt: match.turnDeadlineAt,
     matchDeadlineAt: match.matchDeadlineAt,
+    serverNow: Date.now(),
     prizePileCount: match.prizePile.length,
     you: {
       userId: you.userId,

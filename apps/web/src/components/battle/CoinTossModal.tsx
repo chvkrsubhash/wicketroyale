@@ -7,6 +7,8 @@ export function CoinTossModal({
   opponentName,
   onCallToss,
   tossResult,
+  secondsUntilStart,
+  canStartNow,
   onContinue,
 }: {
   opponentName: string;
@@ -16,6 +18,10 @@ export function CoinTossModal({
     youWon: boolean;
     winnerName: string;
   } | null;
+  /** Round 1 starts by itself after this. */
+  secondsUntilStart: number;
+  /** Only a bot can be made to start early. */
+  canStartNow: boolean;
   onContinue: () => void;
 }) {
   const [flipping, setFlipping] = useState(false);
@@ -76,7 +82,7 @@ export function CoinTossModal({
           </motion.div>
         </div>
 
-        {!tossResult ? (
+        {!tossResult || flipping ? (
           <>
             <div className="space-y-1">
               <h2 id="toss-title" className="font-headline text-headline-md">
@@ -126,10 +132,11 @@ export function CoinTossModal({
             </div>
             <button
               type="button"
+              disabled={!canStartNow}
               onClick={onContinue}
-              className="w-full py-gutter-md rounded bg-royal-gold font-label font-semibold text-label-lg hover:opacity-90"
+              className="w-full py-gutter-md rounded bg-royal-gold font-label font-semibold text-label-lg hover:opacity-90 disabled:opacity-70"
             >
-              Start Round 1 →
+              {canStartNow ? `Start Round 1 → (${secondsUntilStart})` : `Round 1 starts in ${secondsUntilStart}`}
             </button>
           </>
         )}

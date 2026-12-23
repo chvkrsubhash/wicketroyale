@@ -33,7 +33,7 @@ interface VerifiedPlayerSeed {
   battingStyle: string;
   bowlingStyle: string | null;
   dateOfBirth: string | null;
-  careerStartYear: number;
+  careerStartYear: number | null;
   careerEndYear: number | null;
   active: boolean;
   imageUrl: string;
@@ -69,6 +69,11 @@ const SUPPORTED_COUNTRIES = [
   { name: 'Canada', code: 'CAN', iccFullMember: false },
   { name: 'Namibia', code: 'NAM', iccFullMember: false },
   { name: 'Oman', code: 'OMA', iccFullMember: false },
+  { name: 'Kenya', code: 'KEN', iccFullMember: false },
+  { name: 'Vanuatu', code: 'VAN', iccFullMember: false },
+  { name: 'Spain', code: 'ESP', iccFullMember: false },
+  { name: 'Denmark', code: 'DEN', iccFullMember: false },
+  { name: 'East Africa', code: 'EAF', iccFullMember: false },
 ];
 
 function rarityFromRating(ovr: number, active: boolean): CardRarity {
@@ -129,14 +134,16 @@ export async function seedRealPlayersAndCards(): Promise<{
 
   for (let i = 0; i < records.length; i++) {
     const rec = records[i];
-    if (rec.countryCode === 'PAK' || rec.countryCode === 'BAN') continue;
+    const externalKey = { externalSource: rec.externalSource, externalPlayerId: rec.externalPlayerId };
+    // Pakistan and Bangladesh players are not added. One that is already in the database, saved
+    // earlier under a wrong country, still gets corrected so it stops appearing in new packs.
+    const excluded = rec.countryCode === 'PAK' || rec.countryCode === 'BAN';
+    const hasCards = Object.values(rec.formats).some((s) => s?.matches);
+    if ((excluded || !hasCards) && !(await CricketPlayerModel.exists(externalKey))) continue;
     const playerCode = `WR-${rec.countryCode}-${rec.externalPlayerId}`;
 
     const playerDoc = await CricketPlayerModel.findOneAndUpdate(
-      {
-        externalSource: rec.externalSource,
-        externalPlayerId: rec.externalPlayerId,
-      },
+      externalKey,
       {
         $set: {
           playerCode,
@@ -215,8 +222,10 @@ export async function seedRealPlayersAndCards(): Promise<{
       const edition = editionForPlayer(fmt);
       const serialCode = `#${rec.countryCode}-${rec.externalPlayerId}-${fmt}`;
 
+      // Found by player and format, not serial code: the serial contains the country, so a corrected
+      // country must update the card people already own instead of creating a second one.
       await CardModel.updateOne(
-        { serialCode },
+        { playerId: playerDoc._id, format: fmt, edition },
         {
           $set: {
             serialCode,

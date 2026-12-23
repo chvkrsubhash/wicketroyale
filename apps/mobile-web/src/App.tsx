@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, getMobileSocket, getToken, setToken } from './api';
 
 interface AuthUser {
@@ -55,6 +55,13 @@ interface MatchStateDTO {
   matchId: string;
   mode: string;
   state: string;
+  stateVersion: number;
+  isPlayer1: boolean;
+  currentRoundId: string;
+  turnStartedAt: number;
+  serverNow: number;
+  tossSide: string;
+  tossWinnerName: string;
   roundNumber: number;
   activePlayerId: string;
   blockedStat?: string | null;
@@ -68,7 +75,11 @@ interface MatchStateDTO {
   yourCurrentCard: CardDTO | null;
   revealedOpponentCard: CardDTO | null;
   lastRoundResult: {
+    roundId: string;
     selectedStat: string;
+    player1Card: CardDTO;
+    player2Card: CardDTO;
+    timestamp: string;
     outcome: string;
     winnerId: string | null;
     cardsTransferred: number;
@@ -218,6 +229,9 @@ export default function App() {
   const [deckBuilderOpen, setDeckBuilderOpen] = useState(false);
   const [decks, setDecks] = useState<{ _id: string; name: string; format: string; cardIds: string[] }[]>([]);
   const [newDeckName, setNewDeckName] = useState('My Mobile Squad');
+  // Difference between the phone's clock and the server's, measured when a match update arrives.
+  const clockOffset = useRef(0);
+  const clockFor = useRef<MatchStateDTO | null>(null);
   const [selectedDeckIds, setSelectedDeckIds] = useState<string[]>([]);
   const [collection, setCollection] = useState<CardDTO[]>([]);
   const [packs, setPacks] = useState<{
@@ -253,7 +267,7 @@ export default function App() {
 
   useEffect(() => {
     const t = setTimeout(() => setOpening(false), 2200);
-    const clock = setInterval(() => setNowMs(Date.now()), 1000);
+    const clock = setInterval(() => setNowMs(Date.now()), 500);
     checkMaintenance();
     const mPoll = setInterval(checkMaintenance, 15000);
 
@@ -333,17 +347,19 @@ export default function App() {
   useEffect(() => {
     if (!match) return;
     const sock = getMobileSocket();
-    sock.emit('match:join', { matchId: match.matchId });
+    sock.emit('match:join', match.matchId);
     const onState = (next: MatchStateDTO) => {
-      if (next.matchId === match.matchId) setMatch(next);
+      setMatch((prev) =>
+        prev && prev.matchId === next.matchId && next.stateVersion >= prev.stateVersion ? next : prev
+      );
     };
     sock.on('match:state', onState);
     const syncId = window.setInterval(() => {
       if (match.state === 'MATCH_COMPLETED') return;
       apiFetch<MatchStateDTO>(`/matches/${match.matchId}/state`)
-        .then((next) => setMatch(next))
+        .then(onState)
         .catch(() => {});
-    }, 2000);
+    }, 1000);
     return () => {
       window.clearInterval(syncId);
       sock.off('match:state', onState);
@@ -447,11 +463,14 @@ export default function App() {
     sock.emit('matchmaking:join', { mode, format, deckSize });
   }
 
+  if (match) clockOffset.current = clockFor.current === match ? clockOffset.current : match.serverNow - Date.now();
+  clockFor.current = match;
+
   async function submitToss(choice: 'HEADS' | 'TAILS') {
     if (!match) return;
     const updated = await apiFetch<MatchStateDTO>(`/matches/${match.matchId}/toss`, {
       method: 'POST',
-      body: JSON.stringify({ choice }),
+      body: JSON.stringify({ call: choice }),
     }).catch((err) => {
       setErrorMsg(err.message);
       return null;
@@ -463,7 +482,7 @@ export default function App() {
     if (!match) return;
     const updated = await apiFetch<MatchStateDTO>(`/matches/${match.matchId}/select`, {
       method: 'POST',
-      body: JSON.stringify({ stat }),
+      body: JSON.stringify({ stat, roundId: match.currentRoundId }),
     }).catch((err) => {
       setErrorMsg(err.message);
       return null;
@@ -600,9 +619,17 @@ export default function App() {
 
   if (match) {
     const isDone = match.state === 'MATCH_COMPLETED';
-    const isYourTurn = match.activePlayerId === match.you.userId && !isDone;
-    const roundRes = match.lastRoundResult;
-    const turnSec = match.turnDeadlineAt ? Math.max(0, Math.floor((match.turnDeadlineAt - nowMs) / 1000)) : 0;
+    const serverNow = Math.max(nowMs + clockOffset.current, match.serverNow);
+    // Between rounds the server waits a few seconds: show both cards of the round just played.
+    const waiting = match.turnStartedAt > serverNow && !isDone;
+    const roundRes = waiting || isDone ? match.lastRoundResult : null;
+    const beforeRoundOne = match.tossCompleted && waiting && !match.lastRoundResult;
+    const isYourTurn = match.activePlayerId === match.you.userId && !isDone && !waiting && match.tossCompleted;
+    const yourCard = roundRes ? (match.isPlayer1 ? roundRes.player1Card : roundRes.player2Card) : match.yourCurrentCard;
+    const oppCard = roundRes ? (match.isPlayer1 ? roundRes.player2Card : roundRes.player1Card) : null;
+    const turnSec = match.turnDeadlineAt
+      ? Math.max(0, Math.ceil((match.turnDeadlineAt - Math.max(serverNow, match.turnStartedAt)) / 1000))
+      : null;
 
     return (
       <div className="stadium-wrap" style={{ paddingBottom: 12 }}>
@@ -612,7 +639,7 @@ export default function App() {
             {match.you.username}: {(match.you.cardsRemaining ?? 0) + (match.you.cardsWon ?? 0)}
           </div>
           <div className="hud-card-gold" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 900 }}>
-            R{match.roundNumber} • ⏱{turnSec}s • Prize {match.prizePileCount ?? 0}
+            R{match.roundNumber} • {turnSec === null ? 'No limit' : `⏱${turnSec}s`} • Prize {match.prizePileCount ?? 0}
           </div>
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
             <div className="hud-card" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 800 }}>
@@ -653,32 +680,33 @@ export default function App() {
           </div>
         ) : (
           <div className="battle-grid">
-            {match.yourCurrentCard && (
+            {yourCard && (
               <div className="hud-card-gold" style={{ padding: 7 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                  <img src={match.yourCurrentCard.artworkUrl || '/images/wicket-royale-logo.jpg'} alt="" style={{ width: 34, height: 42, borderRadius: 4, objectFit: 'cover', border: '1px solid #b8860b' }} />
+                  <img src={yourCard.artworkUrl || '/images/wicket-royale-logo.jpg'} alt="" style={{ width: 34, height: 42, borderRadius: 4, objectFit: 'cover', border: '1px solid #b8860b' }} />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 11, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {match.yourCurrentCard.playerName}
+                      {yourCard.playerName}
                     </div>
                     <div style={{ fontSize: 9, color: '#334155', fontWeight: 700 }}>
-                      OVR {match.yourCurrentCard.overallRating} • {match.yourCurrentCard.rarity}
+                      OVR {yourCard.overallRating} • {yourCard.rarity}
                     </div>
                   </div>
                 </div>
                 <div style={{ display: 'grid', gap: 3 }}>
                   {ARENA_STATS.map((st) => {
-                    const val = match.yourCurrentCard?.stats?.[st.key];
+                    const val = yourCard.stats?.[st.key];
+                    if (val === null || val === undefined) return null;
                     const blocked = match.blockedStat === st.key;
                     return (
                       <button
                         key={st.key}
-                        disabled={!isYourTurn || blocked || val === null || val === undefined}
+                        disabled={!isYourTurn || blocked}
                         onClick={() => void playStat(st.key)}
-                        style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 6px', fontSize: 10, fontWeight: 800, borderRadius: 4, border: '1px solid #166534', background: blocked ? '#fee2e2' : isYourTurn ? '#f0fdf4' : '#f1f5f9', color: '#0f172a', cursor: 'pointer', opacity: blocked ? 0.55 : 1 }}
+                        style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 6px', fontSize: 10, fontWeight: 800, borderRadius: 4, border: '1px solid #166534', background: roundRes?.selectedStat === st.key ? '#fcd34d' : blocked ? '#fee2e2' : isYourTurn ? '#f0fdf4' : '#f1f5f9', color: '#0f172a', cursor: 'pointer', opacity: blocked ? 0.55 : 1 }}
                       >
                         <span>{st.label}{blocked ? ' (2x)' : ''}</span>
-                        <span>{val ?? 'N/A'}</span>
+                        <span>{val}</span>
                       </button>
                     );
                   })}
@@ -688,14 +716,19 @@ export default function App() {
 
             <div className="hud-card" style={{ padding: 8, textAlign: 'center' }}>
               <div style={{ fontWeight: 900, fontSize: 14, color: '#b8860b' }}>VS</div>
-              <div style={{ fontSize: 10, fontWeight: 800, marginTop: 4 }}>{isYourTurn ? 'Your Turn!' : 'Opponent...'}</div>
+              <div style={{ fontSize: 10, fontWeight: 800, marginTop: 4 }}>{isYourTurn ? 'Your Turn!' : roundRes ? 'Result' : 'Opponent...'}</div>
             </div>
 
             <div className="hud-card" style={{ padding: 7, textAlign: 'center' }}>
-              {match.revealedOpponentCard ? (
+              {oppCard ? (
                 <div style={{ padding: '10px 2px' }}>
-                  <div style={{ fontSize: 11, fontWeight: 900 }}>{match.revealedOpponentCard.playerName}</div>
-                  <div style={{ fontSize: 10, color: '#334155' }}>OVR {match.revealedOpponentCard.overallRating}</div>
+                  <div style={{ fontSize: 11, fontWeight: 900 }}>{oppCard.playerName}</div>
+                  <div style={{ fontSize: 10, color: '#334155' }}>OVR {oppCard.overallRating}</div>
+                  {roundRes && (
+                    <div style={{ fontSize: 13, fontWeight: 900, marginTop: 6 }}>
+                      {ARENA_STATS.find((s) => s.key === roundRes.selectedStat)?.label}: {oppCard.stats[roundRes.selectedStat] ?? 'N/A'}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div style={{ padding: '24px 4px' }}>
@@ -704,6 +737,17 @@ export default function App() {
                   <div style={{ fontSize: 9, color: '#334155' }}>HIDDEN CARD</div>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {beforeRoundOne && (
+          <div className="modal-backdrop">
+            <div className="hud-card-gold" style={{ width: 'min(300px, 100%)', padding: 16, textAlign: 'center' }}>
+              <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>{match.tossSide}!</h3>
+              <p style={{ fontSize: 12, color: '#334155', margin: 0 }}>
+                {match.tossWinnerName} goes first. Round 1 starts in {Math.ceil((match.turnStartedAt - serverNow) / 1000)}.
+              </p>
             </div>
           </div>
         )}

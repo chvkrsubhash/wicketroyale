@@ -9,13 +9,18 @@ import { CardModel, type ICard, type ICricketPlayer } from '../models/Cricket.js
 import { DeckModel, UserCollectionModel } from '../models/Economy.js';
 import { AppError } from '../utils/response.js';
 
+/** Empty when the dates are not confirmed, so the card never shows a guess. */
+function eraLabel({ careerStartYear: start, careerEndYear: end, active }: ICricketPlayer): string {
+  if (!start) return '';
+  if (end) return start === end ? `${start}` : `${start}–${end}`;
+  return active ? `${start}–Present` : `Debut ${start}`;
+}
+
 export function mapCardDocToDTO(
   card: ICard & { playerId: ICricketPlayer }
 ): CricketCardDTO {
   const player = card.playerId;
-  const era = player.careerEndYear
-    ? `${player.careerStartYear}–${player.careerEndYear}`
-    : `${player.careerStartYear}–Present`;
+  const era = eraLabel(player);
 
   return {
     id: card._id.toString(),
@@ -95,7 +100,7 @@ export async function getEligibleCardPool(filters: {
     );
   }
   if (filters.modernEraOnly) {
-    filtered = filtered.filter((d) => d.playerId.careerStartYear >= 2012);
+    filtered = filtered.filter((d) => (d.playerId.careerStartYear ?? 0) >= 2012);
   }
 
   return filtered.map((d) =>

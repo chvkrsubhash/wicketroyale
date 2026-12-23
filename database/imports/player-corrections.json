@@ -1,0 +1,731 @@
+{
+  "about": "Hand-checked fixes for mistakes in the automatic Wikipedia import. Countries are the team each player represented. Applied by scripts/player-corrections.ts.",
+  "stillPlaying": [
+    "Mohammed Shami",
+    "Rohit Sharma",
+    "Ravindra Jadeja",
+    "Virat Kohli",
+    "Jasprit Bumrah",
+    "Hardik Pandya",
+    "Rishabh Pant",
+    "Shubman Gill",
+    "Steve Smith (cricketer)",
+    "Mitchell Marsh",
+    "Mitchell Starc",
+    "Pat Cummins",
+    "Glenn Maxwell",
+    "Suryakumar Yadav",
+    "KL Rahul",
+    "Travis Head",
+    "Kuldeep Yadav",
+    "Yashasvi Jaiswal",
+    "David Miller (South African cricketer)",
+    "Jonny Bairstow",
+    "Jos Buttler",
+    "Joe Root",
+    "Ben Stokes",
+    "Quinton de Kock",
+    "Kagiso Rabada",
+    "Jofra Archer",
+    "Harry Brook",
+    "Kane Williamson",
+    "Babar Azam",
+    "Aiden Markram",
+    "Mitchell Santner",
+    "Devon Conway",
+    "Glenn Phillips (cricketer)",
+    "Shaheen Shah Afridi",
+    "Wanindu Hasaranga",
+    "Mushfiqur Rahim",
+    "Mohammad Nabi",
+    "Litton Das",
+    "Mustafizur Rahman",
+    "Rashid Khan",
+    "Rahmanullah Gurbaz",
+    "Mujeeb Ur Rahman",
+    "Richie Berrington",
+    "Paul Stirling",
+    "Andrew Balbirnie",
+    "Sikandar Raza",
+    "Logan van Beek",
+    "Max O'Dowd",
+    "Mark Adair",
+    "Josh Little",
+    "Ibrahim Zadran",
+    "Bas de Leede",
+    "Blessing Muzarabani",
+    "Fazalhaq Farooqi",
+    "Scott Edwards (cricketer)",
+    "Saad Bin Zafar",
+    "Gerhard Erasmus",
+    "Mark Watt",
+    "Aaron Jones (cricketer)",
+    "Sandeep Lamichhane",
+    "Dipendra Singh Airee",
+    "Saurabh Netravalkar",
+    "Rohit Paudel",
+    "Monank Patel",
+    "Kushal Bhurtel",
+    "Brandon McMullen",
+    "Sophie Devine",
+    "Suzie Bates",
+    "Ellyse Perry",
+    "Harmanpreet Kaur",
+    "Beth Mooney",
+    "Smriti Mandhana",
+    "Jatinder Singh",
+    "Deepti Sharma",
+    "Ruben Trumpelmann",
+    "Shafali Verma",
+    "Stafanie Taylor",
+    "Marizanne Kapp",
+    "Megan Schutt",
+    "Nat Sciver-Brunt",
+    "Chamari Athapaththu",
+    "Hayley Matthews",
+    "Laura Wolvaardt",
+    "Amelia Kerr",
+    "Ashleigh Gardner"
+  ],
+  "debut2010": [
+    "Steve Smith (cricketer)",
+    "Mitchell Starc",
+    "David Miller (South African cricketer)",
+    "Kane Williamson",
+    "Andrew Balbirnie",
+    "Alyssa Healy",
+    "Heather Knight",
+    "Nida Dar"
+  ],
+  "players": {
+    "AB de Villiers": {
+      "countryCode": "RSA",
+      "careerStartYear": 2004,
+      "careerEndYear": 2018
+    },
+    "Aaron Jones (cricketer)": {
+      "careerStartYear": 2019
+    },
+    "Adam Sanford": {
+      "countryCode": "WI",
+      "domesticT20Only": true
+    },
+    "Andre Russell": {
+      "careerStartYear": 2010,
+      "careerEndYear": 2025
+    },
+    "Andrew Balbirnie": {
+      "countryCode": "IRE"
+    },
+    "Andrew Crook": {
+      "domesticT20Only": true
+    },
+    "Andrew Flintoff": {
+      "careerStartYear": 1998,
+      "careerEndYear": 2009
+    },
+    "Andrew Gale": {
+      "domesticT20Only": true
+    },
+    "Andrew McDonald (cricketer)": {
+      "careerStartYear": 2009,
+      "careerEndYear": 2009,
+      "domesticT20Only": true
+    },
+    "Andy Flower": {
+      "countryCode": "ZIM",
+      "careerStartYear": 1992,
+      "careerEndYear": 2003
+    },
+    "Andy Ganteaume": {
+      "countryCode": "WI",
+      "careerStartYear": 1948,
+      "careerEndYear": 1948
+    },
+    "Angelo Mathews": {
+      "countryCode": "SL"
+    },
+    "Anil Kumble": {
+      "careerStartYear": 1990,
+      "careerEndYear": 2008
+    },
+    "Anna Smith (cricketer)": {
+      "countryCode": "NZ"
+    },
+    "Aqib Ilyas": {
+      "countryCode": "OMA"
+    },
+    "Aravinda de Silva": {
+      "careerStartYear": 1984,
+      "careerEndYear": 2003
+    },
+    "Azhar Bilakhia": {
+      "domesticT20Only": true
+    },
+    "Bill Brockwell": {
+      "stats": {
+        "TEST": {
+          "catches": null,
+          "stumpings": null
+        }
+      }
+    },
+    "Bill Edrich": {
+      "careerStartYear": 1938,
+      "careerEndYear": 1955
+    },
+    "Bill Lockwood (cricketer)": {
+      "careerStartYear": 1893,
+      "careerEndYear": 1902
+    },
+    "Bismah Maroof": {
+      "countryCode": "PAK"
+    },
+    "Blessing Muzarabani": {
+      "careerStartYear": 2017
+    },
+    "Brad Knowles": {
+      "domesticT20Only": true
+    },
+    "Brandon McMullen": {
+      "countryCode": "SCO"
+    },
+    "Brendon McCullum": {
+      "careerStartYear": 2002,
+      "careerEndYear": 2016
+    },
+    "Brett Lee": {
+      "careerStartYear": 1999,
+      "careerEndYear": 2012
+    },
+    "Brian Lara": {
+      "countryCode": "WI"
+    },
+    "Calum MacLeod (cricketer)": {
+      "countryCode": "SCO"
+    },
+    "Carole Gildenhuys": {
+      "countryCode": "RSA"
+    },
+    "Chaminda Vaas": {
+      "careerStartYear": 1994,
+      "careerEndYear": 2009
+    },
+    "Chirag Suri": {
+      "countryCode": "UAE"
+    },
+    "Courtney Walsh": {
+      "careerStartYear": 1984,
+      "careerEndYear": 2001
+    },
+    "Craig Jennings": {
+      "domesticT20Only": true
+    },
+    "Daniel Vettori": {
+      "careerStartYear": 1997,
+      "careerEndYear": 2015
+    },
+    "David Balcombe": {
+      "domesticT20Only": true
+    },
+    "David Capel": {
+      "careerStartYear": 1987,
+      "careerEndYear": 1990
+    },
+    "David Warner (cricketer)": {
+      "careerStartYear": 2009,
+      "careerEndYear": 2024
+    },
+    "David Wiese": {
+      "countryCode": "NAM"
+    },
+    "Delorn Johnson": {
+      "domesticT20Only": true
+    },
+    "Don Tallon": {
+      "careerStartYear": 1946,
+      "careerEndYear": 1953
+    },
+    "Dwayne Bravo": {
+      "careerStartYear": 2004,
+      "careerEndYear": 2021
+    },
+    "Eddie McLeod (cricketer)": {
+      "countryCode": "NZ",
+      "careerStartYear": 1930,
+      "careerEndYear": 1930
+    },
+    "Eoin Morgan": {
+      "careerStartYear": 2006,
+      "careerEndYear": 2022
+    },
+    "Flavian Aponso": {
+      "countryCode": "NED"
+    },
+    "George Bonnor": {
+      "careerStartYear": 1880,
+      "careerEndYear": 1888
+    },
+    "Gerhard Erasmus": {
+      "countryCode": "NAM"
+    },
+    "Harry Musgrove": {
+      "careerStartYear": 1885,
+      "careerEndYear": 1885
+    },
+    "Hashim Amla": {
+      "careerStartYear": 2004,
+      "careerEndYear": 2019
+    },
+    "Hayley Matthews": {
+      "countryCode": "WI"
+    },
+    "Heath Streak": {
+      "countryCode": "ZIM"
+    },
+    "Heinrich Klaasen": {
+      "countryCode": "RSA",
+      "careerStartYear": 2018,
+      "careerEndYear": 2025
+    },
+    "Henry Williams (cricketer)": {
+      "countryCode": "RSA"
+    },
+    "Inder Shekar Reddy": {
+      "domesticT20Only": true
+    },
+    "Jack Ikin": {
+      "countryCode": "ENG"
+    },
+    "Jack Iverson": {
+      "careerStartYear": 1950,
+      "careerEndYear": 1951
+    },
+    "Jatinder Singh": {
+      "countryCode": "OMA"
+    },
+    "Jhulan Goswami": {
+      "careerStartYear": 2002,
+      "careerEndYear": 2022
+    },
+    "Jim Allenby": {
+      "domesticT20Only": true
+    },
+    "Jock Cameron": {
+      "careerStartYear": 1927,
+      "careerEndYear": 1935
+    },
+    "Jofra Archer": {
+      "countryCode": "ENG"
+    },
+    "Johann Myburgh": {
+      "domesticT20Only": true
+    },
+    "John Cameron (West Indian cricketer)": {
+      "countryCode": "WI"
+    },
+    "Jonny Bairstow": {
+      "countryCode": "ENG"
+    },
+    "Jos Buttler": {
+      "countryCode": "ENG"
+    },
+    "Josh Little": {
+      "countryCode": "IRE"
+    },
+    "Junaid Siddique": {
+      "careerStartYear": 2007,
+      "careerEndYear": 2012
+    },
+    "Kane Williamson": {
+      "countryCode": "NZ"
+    },
+    "Kapil Dev": {
+      "careerStartYear": 1978,
+      "careerEndYear": 1994
+    },
+    "Kathryn White (cricketer)": {
+      "countryCode": "SCO"
+    },
+    "Ken Farnes": {
+      "countryCode": "ENG",
+      "careerStartYear": 1934,
+      "careerEndYear": 1939
+    },
+    "Keshav Maharaj": {
+      "countryCode": "RSA"
+    },
+    "Kevin O'Brien (cricketer)": {
+      "careerStartYear": 2006,
+      "careerEndYear": 2021
+    },
+    "Kevin Pietersen": {
+      "countryCode": "ENG"
+    },
+    "Kieron Pollard": {
+      "careerStartYear": 2007,
+      "careerEndYear": 2022
+    },
+    "Kiran More": {
+      "careerStartYear": 1984,
+      "careerEndYear": 1993
+    },
+    "Kumar Sangakkara": {
+      "careerStartYear": 2000,
+      "careerEndYear": 2015
+    },
+    "Lasith Malinga": {
+      "countryCode": "SL"
+    },
+    "Laxman Sivaramakrishnan": {
+      "careerStartYear": 1983,
+      "careerEndYear": 1987
+    },
+    "Lindsay Kline": {
+      "careerStartYear": 1957,
+      "careerEndYear": 1961
+    },
+    "Litton Das": {
+      "countryCode": "BAN"
+    },
+    "Logan van Beek": {
+      "countryCode": "NED"
+    },
+    "M. J. K. Smith": {
+      "careerStartYear": 1958,
+      "careerEndYear": 1972
+    },
+    "MS Dhoni": {
+      "careerStartYear": 2004,
+      "careerEndYear": 2019
+    },
+    "Mahela Jayawardene": {
+      "careerStartYear": 1997,
+      "careerEndYear": 2015
+    },
+    "Mahmudullah": {
+      "careerStartYear": 2007,
+      "careerEndYear": 2025
+    },
+    "Malcolm Marshall": {
+      "careerStartYear": 1978,
+      "careerEndYear": 1992
+    },
+    "Maliha Hussain": {
+      "countryCode": "PAK"
+    },
+    "Mandy Kornet": {
+      "countryCode": "NED"
+    },
+    "Marianne Herbert": {
+      "countryCode": "IRE"
+    },
+    "Mark Adair": {
+      "countryCode": "IRE"
+    },
+    "Mark Benson": {
+      "careerStartYear": 1986,
+      "careerEndYear": 1986
+    },
+    "Mark Douglas (cricketer)": {
+      "countryCode": "NZ"
+    },
+    "Mark Ealham": {
+      "careerStartYear": 1996,
+      "careerEndYear": 2001
+    },
+    "Mark Ilott": {
+      "countryCode": "ENG"
+    },
+    "Mark Lathwell": {
+      "countryCode": "ENG",
+      "careerStartYear": 1993,
+      "careerEndYear": 1993
+    },
+    "Martin Guptill": {
+      "careerStartYear": 2009,
+      "careerEndYear": 2022
+    },
+    "Martin Kent": {
+      "careerStartYear": 1981,
+      "careerEndYear": 1981
+    },
+    "Matthew Nicholson (cricketer)": {
+      "domesticT20Only": true
+    },
+    "Max O'Dowd": {
+      "countryCode": "NED"
+    },
+    "Meg Lanning": {
+      "careerStartYear": 2010,
+      "careerEndYear": 2023
+    },
+    "Melt van Schoor": {
+      "countryCode": "NAM"
+    },
+    "Merv Hughes": {
+      "careerStartYear": 1985,
+      "careerEndYear": 1994
+    },
+    "Michael Bevan": {
+      "careerStartYear": 1994,
+      "careerEndYear": 2004
+    },
+    "Michael Clarke (cricketer)": {
+      "careerStartYear": 2003,
+      "careerEndYear": 2015
+    },
+    "Mike Hendrick": {
+      "careerStartYear": 1973,
+      "careerEndYear": 1981
+    },
+    "Mitchell Santner": {
+      "countryCode": "NZ"
+    },
+    "Mohammad Ayaz": {
+      "countryCode": "UAE"
+    },
+    "Mohammad Nabi": {
+      "countryCode": "AFG"
+    },
+    "Mohammad Rizwan": {
+      "countryCode": "PAK"
+    },
+    "Monank Patel": {
+      "countryCode": "USA"
+    },
+    "Mustafizur Rahman": {
+      "countryCode": "BAN"
+    },
+    "Muttiah Muralitharan": {
+      "stats": {
+        "TEST": {
+          "matches": 133
+        },
+        "ODI": {
+          "matches": 350
+        }
+      }
+    },
+    "Nadeem Abbasi": {
+      "countryCode": "PAK"
+    },
+    "Nathan Adcock": {
+      "domesticT20Only": true
+    },
+    "Nazli Istiaq": {
+      "countryCode": "PAK"
+    },
+    "Nicholas Pooran": {
+      "countryCode": "WI",
+      "careerStartYear": 2016,
+      "careerEndYear": 2024
+    },
+    "Peter Heine": {
+      "careerStartYear": 1955,
+      "careerEndYear": 1962
+    },
+    "Phil Edmonds": {
+      "careerStartYear": 1975,
+      "careerEndYear": 1987
+    },
+    "Prabath Nissanka": {
+      "countryCode": "SL"
+    },
+    "Rahmanullah Gurbaz": {
+      "countryCode": "AFG"
+    },
+    "Rashid Khan": {
+      "countryCode": "AFG"
+    },
+    "Ravichandran Ashwin": {
+      "careerStartYear": 2010,
+      "careerEndYear": 2024
+    },
+    "Rex Sellers (cricketer)": {
+      "countryCode": "AUS"
+    },
+    "Richie Berrington": {
+      "countryCode": "SCO"
+    },
+    "Ricky Ponting": {
+      "careerStartYear": 1995,
+      "careerEndYear": 2012
+    },
+    "Ritwik Roy Chowdhury": {
+      "domesticT20Only": true
+    },
+    "Rockley Wilson": {
+      "careerStartYear": 1921,
+      "careerEndYear": 1921
+    },
+    "Rohan Mustafa": {
+      "countryCode": "UAE",
+      "careerStartYear": 2014
+    },
+    "Rohit Paudel": {
+      "countryCode": "NEP",
+      "careerStartYear": 2018
+    },
+    "Ross Taylor": {
+      "careerStartYear": 2006,
+      "careerEndYear": 2022
+    },
+    "Roy Harford": {
+      "countryCode": "NZ"
+    },
+    "Ruben Trumpelmann": {
+      "countryCode": "NAM",
+      "careerStartYear": 2021
+    },
+    "Rudi Steyn": {
+      "countryCode": "RSA",
+      "careerStartYear": 1995,
+      "careerEndYear": 1995
+    },
+    "Ryan ten Doeschate": {
+      "countryCode": "NED",
+      "careerStartYear": 2006,
+      "careerEndYear": 2021
+    },
+    "Saad Bin Zafar": {
+      "countryCode": "CAN"
+    },
+    "Sachin Tendulkar": {
+      "careerStartYear": 1989,
+      "careerEndYear": 2013
+    },
+    "Salman Mirza": {
+      "countryCode": "PAK"
+    },
+    "Sam Hain": {
+      "careerStartYear": 2023,
+      "careerEndYear": 2023,
+      "domesticT20Only": true
+    },
+    "Sammy Woods": {
+      "careerStartYear": 1888,
+      "careerEndYear": 1896
+    },
+    "Sanath Jayasuriya": {
+      "careerStartYear": 1989,
+      "careerEndYear": 2011
+    },
+    "Sanath Kaluperuma": {
+      "countryCode": "SL"
+    },
+    "Sandeep Lamichhane": {
+      "countryCode": "NEP"
+    },
+    "Sara MacLean": {
+      "countryCode": "SCO"
+    },
+    "Saurabh Netravalkar": {
+      "countryCode": "USA",
+      "careerStartYear": 2019
+    },
+    "Scott Edwards (cricketer)": {
+      "countryCode": "NED"
+    },
+    "Shabnim Ismail": {
+      "careerStartYear": 2007,
+      "careerEndYear": 2023
+    },
+    "Shafiq Ahmed": {
+      "countryCode": "PAK"
+    },
+    "Shahid Afridi": {
+      "careerStartYear": 1996,
+      "careerEndYear": 2018
+    },
+    "Shaiman Anwar": {
+      "countryCode": "UAE"
+    },
+    "Shakib Al Hasan": {
+      "careerStartYear": 2006,
+      "careerEndYear": 2024
+    },
+    "Shane Deitz": {
+      "countryCode": "VAN"
+    },
+    "Shaun Tait": {
+      "countryCode": "AUS",
+      "careerStartYear": 2005,
+      "careerEndYear": 2016
+    },
+    "Sikandar Raza": {
+      "countryCode": "ZIM"
+    },
+    "Steven Crook": {
+      "domesticT20Only": true
+    },
+    "Steven Davies": {
+      "countryCode": "ENG"
+    },
+    "Sunil Gavaskar": {
+      "careerStartYear": 1971,
+      "careerEndYear": 1987
+    },
+    "Sunil Narine": {
+      "countryCode": "WI",
+      "careerStartYear": 2011,
+      "careerEndYear": 2019
+    },
+    "Susanne Nielsen": {
+      "countryCode": "DEN"
+    },
+    "Tajinder Singh": {
+      "domesticT20Only": true
+    },
+    "Tamim Iqbal": {
+      "careerStartYear": 2007,
+      "careerEndYear": 2023
+    },
+    "Tanmay Mishra": {
+      "countryCode": "KEN"
+    },
+    "Tauqeer Hussain": {
+      "countryCode": "ESP"
+    },
+    "Tladi Bokako": {
+      "domesticT20Only": true
+    },
+    "Tommy Greenhough": {
+      "countryCode": "ENG"
+    },
+    "Trent Boult": {
+      "countryCode": "NZ",
+      "careerStartYear": 2011,
+      "careerEndYear": 2024
+    },
+    "Trevor Bailey": {
+      "careerStartYear": 1949,
+      "careerEndYear": 1959
+    },
+    "Victor Trumper": {
+      "careerStartYear": 1899,
+      "careerEndYear": 1912
+    },
+    "Virender Sehwag": {
+      "careerStartYear": 1999,
+      "careerEndYear": 2013
+    },
+    "Viv Richards": {
+      "careerStartYear": 1974,
+      "careerEndYear": 1991
+    },
+    "Younis Ahmed": {
+      "countryCode": "PAK"
+    },
+    "Yunus Badat": {
+      "countryCode": "EAF"
+    },
+    "Yuvraj Singh": {
+      "careerStartYear": 2000,
+      "careerEndYear": 2017
+    },
+    "Zeeshan Maqsood": {
+      "countryCode": "OMA"
+    }
+  }
+}

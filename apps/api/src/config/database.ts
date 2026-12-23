@@ -10,7 +10,7 @@ export async function connectDatabase(): Promise<void> {
     return;
   }
 
-  let uri = env.NODE_ENV === 'test' ? '' : env.MONGODB_URI;
+  let uri = env.NODE_ENV === 'test' ? process.env.TEST_MONGODB_URI ?? '' : env.MONGODB_URI;
   if (!uri) {
     if (env.NODE_ENV === 'production') {
       throw new Error('MONGODB_URI is required in production');
